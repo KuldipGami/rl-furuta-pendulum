@@ -2,3 +2,15 @@ warm-started policy from results/pilco/swingup/seed0_run1_policy_last.pt
 seeded 1217 transitions from results/pilco/swingup/seed0_run1_data.npz
 seeded 60 transitions from results/pilco/stabilize/seed0/data.npz
 [pilco swingup s0] it  1  data 135.9s  J_pred  50.45  J_real  42.55  success 0.00  ttb nan  viol 0.90  (165 evals, 685s)
+[pilco swingup s0] it  2  data 141.9s  J_pred  50.38  J_real  51.17  success 0.00  ttb nan  viol 0.90  (168 evals, 1247s)
+[pilco swingup s0] it  3  data 146.9s  J_pred  50.37  J_real  43.15  success 0.00  ttb nan  viol 0.95  (140 evals, 1686s)
+[pilco swingup s0] it  4  data 152.9s  J_pred  50.47  J_real  49.27  success 0.00  ttb nan  viol 0.90  (169 evals, 2330s)
+[pilco swingup s0] it  5  data 158.7s  J_pred  50.39  J_real  49.55  success 0.00  ttb nan  viol 0.90  (165 evals, 3134s)
+[pilco swingup s0] it  6  data 163.3s  J_pred  50.43  J_real  37.19  success 0.00  ttb nan  viol 0.95  (172 evals, 3817s)
+[pilco swingup s0] it  7  data 169.3s  J_pred  50.35  J_real  48.26  success 0.00  ttb nan  viol 0.80  (168 evals, 4437s)
+[pilco swingup s0] it  8  data 174.5s  J_pred  50.48  J_real  42.44  success 0.00  ttb nan  viol 1.00  (111 evals, 5114s)
+[pilco swingup s0] it  9  data 179.5s  J_pred  50.26  J_real  43.30  success 0.00  ttb nan  viol 0.85  (168 evals, 6108s)
+[pilco swingup s0] it 10  data 185.5s  J_pred  50.37  J_real  49.86  success 0.00  ttb nan  viol 1.00  (169 evals, 7060s)
+[pilco swingup s0] it 11  data 191.5s  J_pred  50.42  J_real  51.24  success 0.00  ttb nan  viol 1.00  (167 evals, 8000s)
+[pilco swingup s0] it 12  data 197.5s  J_pred  50.41  J_real  46.39  success 0.00  ttb nan  viol 0.95  (166 evals, 8928s)
+done: results/pilco/swingup_v2/seed0

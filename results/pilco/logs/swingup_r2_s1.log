@@ -1,0 +1,3 @@
+  restart 1: J_pred 44.21 < 48.80, switching policy
+  restart 2: J_pred 44.19 < 44.21, switching policy
+[pilco swingup s1] it  1  data   1.9s  J_pred  44.19  J_real  11.00  success 0.00  ttb nan  viol 1.00  (398 evals, 289s)

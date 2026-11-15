@@ -1,18 +1,21 @@
 {
   "task": "stabilize",
   "seed": 1,
-  "iters": 8,
+  "iters": 10,
   "horizon": 30,
   "n_random": 1,
   "n_basis": 50,
   "max_data": 600,
   "gp_iters": 300,
   "policy_iters": 150,
+  "restarts": 2,
   "cost_width": 0.5,
   "w_theta": 0.5,
   "eval_episodes": 20,
   "threads": 4,
   "stop_at_success": 1.0,
   "plot": false,
+  "init_data": [],
+  "init_policy": null,
   "out": null
 }

@@ -1,0 +1,9 @@
+[pilco stabilize s4] it  1  data   0.9s  J_pred  28.49  J_real   3.13  success 0.00  ttb nan  viol 1.00  (71 evals, 23s)
+[pilco stabilize s4] it  2  data   3.9s  J_pred  20.90  J_real  19.70  success 0.00  ttb nan  viol 0.80  (187 evals, 93s)
+[pilco stabilize s4] it  3  data   6.9s  J_pred  21.67  J_real  20.07  success 0.00  ttb nan  viol 0.00  (158 evals, 160s)
+[pilco stabilize s4] it  4  data   9.9s  J_pred  21.66  J_real  19.54  success 0.00  ttb nan  viol 0.00  (22 evals, 173s)
+[pilco stabilize s4] it  5  data  12.9s  J_pred  21.67  J_real  19.66  success 0.00  ttb nan  viol 0.00  (33 evals, 189s)
+[pilco stabilize s4] it  6  data  15.9s  J_pred  21.67  J_real  20.80  success 0.00  ttb nan  viol 0.00  (5 evals, 196s)
+[pilco stabilize s4] it  7  data  18.9s  J_pred  21.67  J_real  19.63  success 0.00  ttb nan  viol 0.00  (5 evals, 205s)
+[pilco stabilize s4] it  8  data  21.9s  J_pred  21.66  J_real  19.72  success 0.00  ttb nan  viol 0.00  (5 evals, 220s)
+done: /home/kuldip/Desktop/RL Project/results/pilco/stabilize/seed4

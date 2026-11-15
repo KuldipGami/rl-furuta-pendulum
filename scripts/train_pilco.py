@@ -68,6 +68,9 @@ def parse_args(argv=None):
     p.add_argument("--max-data", type=int, default=600, help="cap on GP training points")
     p.add_argument("--gp-iters", type=int, default=300)
     p.add_argument("--policy-iters", type=int, default=150)
+    p.add_argument("--restarts", type=int, default=0,
+                   help="extra policy optimizations from fresh random inits per iteration; "
+                        "keep the lowest predicted cost (escapes local optima)")
     p.add_argument("--cost-width", type=float, default=0.5)
     p.add_argument("--w-theta", type=float, default=0.5, help="arm-position weight in the cost")
     p.add_argument("--eval-episodes", type=int, default=20)
@@ -216,6 +219,15 @@ def main(argv=None):
         Xg, Yg = select_data(X_all, Y_all, args.max_data, len(Xs[-1]), rng)
         nlml = gp.fit(Xg, Yg, iters=args.gp_iters)
         J_pred, n_evals = optimize_policy(policy, gp, m0, S0, args.horizon, cost, max_iter=args.policy_iters)
+        for r in range(args.restarts):
+            cand_kwargs = {**policy_kwargs, "seed": int(rng.integers(1 << 30))}
+            cand = RBFPolicy(**cand_kwargs)
+            J_c, n_c = optimize_policy(cand, gp, m0, S0, args.horizon, cost, max_iter=args.policy_iters)
+            n_evals += n_c
+            if J_c < J_pred:
+                print(f"  restart {r + 1}: J_pred {J_c:.2f} < {J_pred:.2f}, switching policy", flush=True)
+                policy.load_state_dict(cand.state_dict())
+                J_pred = J_c
 
         # Apply the policy to the system (one more rollout of data).
         X, Y, states, actions, term = run_rollout(env, policy.act_state, args.horizon,

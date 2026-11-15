@@ -1,0 +1,3 @@
+  restart 1: J_pred 23.28 < 23.28, switching policy
+[pilco stabilize s3] it  1  data   3.6s  J_pred  23.28  J_real  19.23  success 0.00  ttb nan  viol 0.00  (561 evals, 233s)
+  restart 1: J_pred 0.12 < 10.48, switching policy

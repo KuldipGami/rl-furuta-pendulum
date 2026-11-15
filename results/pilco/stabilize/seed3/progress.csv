@@ -1,0 +1,2 @@
+iteration,rollouts,interaction_s,gp_points,gp_nlml,J_pred,J_real,rollout_terminated,success_rate,ttb_mean,mean_return,violation_rate,opt_evals,wall_s
+1,2,3.6,6,1.6158,23.282,19.228,0,0.0,nan,252.76084291577837,0.0,561,233.3
