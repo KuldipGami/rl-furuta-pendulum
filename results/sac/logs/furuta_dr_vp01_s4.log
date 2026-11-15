@@ -1,0 +1,4 @@
+[furuta_dr_vp01 s4] step    5000  success  0.00  return   -78.91  ttb   nan  viol 1.00  alpha 0.106  55s
+[furuta_dr_vp01 s4] step   10000  success  0.00  return    54.86  ttb   nan  viol 0.00  alpha 0.054  127s
+[furuta_dr_vp01 s4] step   15000  success  0.00  return   -11.48  ttb   nan  viol 0.00  alpha 0.048  196s
+[furuta_dr_vp01 s4] step   20000  success  0.00  return    -0.67  ttb   nan  viol 1.00  alpha 0.022  261s

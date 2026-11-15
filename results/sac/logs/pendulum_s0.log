@@ -1,0 +1,13 @@
+[pendulum s0] step    2500  success   nan  return -1327.42  ttb   nan  viol  nan  alpha 0.144  15s
+[pendulum s0] step    5000  success   nan  return  -202.74  ttb   nan  viol  nan  alpha 0.180  41s
+[pendulum s0] step    7500  success   nan  return  -201.33  ttb   nan  viol  nan  alpha 0.163  67s
+[pendulum s0] step   10000  success   nan  return  -186.85  ttb   nan  viol  nan  alpha 0.133  95s
+[pendulum s0] step   12500  success   nan  return  -184.80  ttb   nan  viol  nan  alpha 0.103  124s
+[pendulum s0] step   15000  success   nan  return  -187.70  ttb   nan  viol  nan  alpha 0.072  153s
+[pendulum s0] step   17500  success   nan  return  -176.02  ttb   nan  viol  nan  alpha 0.048  178s
+[pendulum s0] step   20000  success   nan  return  -177.11  ttb   nan  viol  nan  alpha 0.042  225s
+[pendulum s0] step   22500  success   nan  return  -169.94  ttb   nan  viol  nan  alpha 0.034  277s
+[pendulum s0] step   25000  success   nan  return  -169.91  ttb   nan  viol  nan  alpha 0.025  326s
+[pendulum s0] step   27500  success   nan  return  -170.97  ttb   nan  viol  nan  alpha 0.022  380s
+[pendulum s0] step   30000  success   nan  return  -169.90  ttb   nan  viol  nan  alpha 0.033  424s
+done: /home/kuldip/Desktop/RL Project/results/sac/pendulum/seed0

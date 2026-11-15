@@ -1,0 +1,4 @@
+[pilco stabilize s0] it  1  data   6.0s  J_pred   0.35  J_real   3.02  success 0.00  ttb nan  viol 1.00  (188 evals, 57s)
+[pilco stabilize s0] it  2  data   9.0s  J_pred   1.23  J_real   0.68  success 1.00  ttb 0.00  viol 0.00  (187 evals, 115s)
+reached success 1.00; stopping
+done: /home/kuldip/Desktop/RL Project/results/pilco/stabilize/seed0
