@@ -74,6 +74,10 @@ def parse_args(argv=None):
     p.add_argument("--threads", type=int, default=8)
     p.add_argument("--stop-at-success", type=float, default=None)
     p.add_argument("--plot", action="store_true", help="save predicted-vs-real rollout plots")
+    p.add_argument("--init-data", type=Path, nargs="*", default=[],
+                   help="data.npz files from earlier runs to seed the GP dataset (their transitions "
+                        "count toward interaction_s, so efficiency numbers stay honest)")
+    p.add_argument("--init-policy", type=Path, default=None, help="warm-start policy checkpoint (policy*.pt)")
     p.add_argument("--out", type=Path, default=None)
     return p.parse_args(argv)
 
@@ -160,7 +164,7 @@ def main(argv=None):
     out = args.out or ROOT / "results" / "pilco" / args.task / f"seed{args.seed}"
     out.mkdir(parents=True, exist_ok=True)
     (out / "config.json").write_text(json.dumps(
-        {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}, indent=2))
+        vars(args), indent=2, default=str))
 
     params = FurutaParams()
     init_state, noise = TASKS[args.task]
@@ -175,11 +179,23 @@ def main(argv=None):
     policy_kwargs = {"n_basis": args.n_basis, "umax": 1.0, "init_mean": z0.tolist(),
                      "init_cov": (np.eye(5) * 0.1).tolist(), "seed": args.seed}
     policy = RBFPolicy(**policy_kwargs)
+    if args.init_policy is not None:
+        ck = torch.load(args.init_policy, weights_only=False)
+        policy_kwargs = ck["policy_kwargs"]
+        policy = RBFPolicy(**policy_kwargs)
+        policy.load_state_dict(ck["policy_state"])
+        print(f"warm-started policy from {args.init_policy}")
     gp = GPModel(input_dim=6, output_dim=4)
 
     # Initial random rollouts.
     Xs, Ys = [], []
     n_transitions = 0
+    for f in args.init_data:
+        d = np.load(f)
+        Xs.append(d["X"])
+        Ys.append(d["Y"])
+        n_transitions += len(d["X"])
+        print(f"seeded {len(d['X'])} transitions from {f}")
     for j in range(args.n_random):
         X, Y, states, _, _ = run_rollout(env, lambda s: rng.uniform(-1, 1), args.horizon, seed=args.seed * 1000 + j)
         Xs.append(X)

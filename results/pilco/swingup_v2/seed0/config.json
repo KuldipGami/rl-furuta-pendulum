@@ -1,0 +1,23 @@
+{
+  "task": "swingup",
+  "seed": 0,
+  "iters": 12,
+  "horizon": 60,
+  "n_random": 1,
+  "n_basis": 50,
+  "max_data": 800,
+  "gp_iters": 300,
+  "policy_iters": 150,
+  "cost_width": 0.5,
+  "w_theta": 0.5,
+  "eval_episodes": 20,
+  "threads": 8,
+  "stop_at_success": 1.0,
+  "plot": true,
+  "init_data": [
+    "results/pilco/swingup/seed0_run1_data.npz",
+    "results/pilco/stabilize/seed0/data.npz"
+  ],
+  "init_policy": "results/pilco/swingup/seed0_run1_policy_last.pt",
+  "out": "results/pilco/swingup_v2/seed0"
+}

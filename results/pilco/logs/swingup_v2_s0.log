@@ -1,0 +1,4 @@
+warm-started policy from results/pilco/swingup/seed0_run1_policy_last.pt
+seeded 1217 transitions from results/pilco/swingup/seed0_run1_data.npz
+seeded 60 transitions from results/pilco/stabilize/seed0/data.npz
+[pilco swingup s0] it  1  data 135.9s  J_pred  50.45  J_real  42.55  success 0.00  ttb nan  viol 0.90  (165 evals, 685s)

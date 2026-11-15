@@ -1,0 +1,4 @@
+[pilco stabilize s2] it  1  data   3.8s  J_pred  22.59  J_real  21.71  success 0.00  ttb nan  viol 0.15  (178 evals, 114s)
+[pilco stabilize s2] it  2  data   6.8s  J_pred  20.08  J_real  24.46  success 0.00  ttb nan  viol 0.00  (187 evals, 227s)
+[pilco stabilize s2] it  3  data   9.8s  J_pred  16.35  J_real  21.63  success 0.05  ttb 0.00  viol 0.00  (188 evals, 347s)
+[pilco stabilize s2] it  4  data  12.8s  J_pred   6.36  J_real   3.63  success 0.10  ttb 0.00  viol 0.90  (187 evals, 476s)

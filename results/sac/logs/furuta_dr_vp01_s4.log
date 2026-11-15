@@ -2,3 +2,11 @@
 [furuta_dr_vp01 s4] step   10000  success  0.00  return    54.86  ttb   nan  viol 0.00  alpha 0.054  127s
 [furuta_dr_vp01 s4] step   15000  success  0.00  return   -11.48  ttb   nan  viol 0.00  alpha 0.048  196s
 [furuta_dr_vp01 s4] step   20000  success  0.00  return    -0.67  ttb   nan  viol 1.00  alpha 0.022  261s
+[furuta_dr_vp01 s4] step   25000  success  0.00  return    38.87  ttb   nan  viol 0.00  alpha 0.044  334s
+[furuta_dr_vp01 s4] step   30000  success  0.00  return    66.01  ttb   nan  viol 0.00  alpha 0.032  417s
+[furuta_dr_vp01 s4] step   35000  success  0.00  return   166.77  ttb   nan  viol 0.00  alpha 0.034  520s
+[furuta_dr_vp01 s4] step   40000  success  0.00  return   187.33  ttb   nan  viol 0.00  alpha 0.036  656s
+[furuta_dr_vp01 s4] step   45000  success  0.00  return   269.23  ttb   nan  viol 0.00  alpha 0.038  762s
+[furuta_dr_vp01 s4] step   50000  success  0.00  return   231.41  ttb   nan  viol 0.00  alpha 0.038  909s
+[furuta_dr_vp01 s4] step   55000  success  0.00  return   235.66  ttb   nan  viol 0.00  alpha 0.041  1022s
+[furuta_dr_vp01 s4] step   60000  success  0.00  return   278.16  ttb   nan  viol 0.00  alpha 0.038  1148s
