@@ -1,1 +1,10 @@
 [pilco stabilize s1] it  1  data   2.5s  J_pred  13.40  J_real   9.70  success 0.00  ttb nan  viol 1.00  (564 evals, 220s)
+[pilco stabilize s1] it  2  data   4.3s  J_pred  15.67  J_real   8.55  success 0.00  ttb nan  viol 1.00  (562 evals, 575s)
+[pilco stabilize s1] it  3  data   6.4s  J_pred  16.71  J_real  12.30  success 0.00  ttb nan  viol 1.00  (559 evals, 923s)
+  restart 2: J_pred 4.68 < 13.51, switching policy
+[pilco stabilize s1] it  4  data   9.4s  J_pred   4.68  J_real   7.78  success 0.05  ttb 0.00  viol 0.95  (562 evals, 1886s)
+[pilco stabilize s1] it  5  data  12.4s  J_pred   2.40  J_real   1.87  success 0.90  ttb 0.00  viol 0.10  (561 evals, 2098s)
+  restart 1: J_pred 0.48 < 2.05, switching policy
+[pilco stabilize s1] it  6  data  15.4s  J_pred   0.48  J_real   0.05  success 1.00  ttb 0.00  viol 0.00  (432 evals, 2224s)
+reached success 1.00; stopping
+done: /home/kuldip/Desktop/RL Project/results/pilco/stabilize/seed1

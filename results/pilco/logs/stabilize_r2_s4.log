@@ -3,3 +3,8 @@
   restart 1: J_pred 18.22 < 20.95, switching policy
   restart 2: J_pred 18.14 < 18.22, switching policy
 [pilco stabilize s4] it  2  data   3.9s  J_pred  18.14  J_real  27.55  success 0.00  ttb nan  viol 0.00  (552 evals, 444s)
+[pilco stabilize s4] it  3  data   5.9s  J_pred   0.35  J_real   5.95  success 0.00  ttb nan  viol 1.00  (564 evals, 765s)
+[pilco stabilize s4] it  4  data   8.9s  J_pred   0.18  J_real   0.28  success 0.40  ttb 0.00  viol 0.60  (563 evals, 1752s)
+[pilco stabilize s4] it  5  data  11.9s  J_pred   0.42  J_real   0.08  success 1.00  ttb 0.00  viol 0.00  (562 evals, 2047s)
+reached success 1.00; stopping
+done: /home/kuldip/Desktop/RL Project/results/pilco/stabilize/seed4

@@ -591,3 +591,17 @@ def test_state_conversions_with_env_observation(state):
     Mc, _, _ = trig_augment(t(s), S0, ALPHA_IDX, COST_KEEP)
     np.testing.assert_allclose(Mc.numpy(), [s[0], math.sin(s[1]), math.cos(s[1])], atol=1e-12)
     env.close()
+
+
+def test_optimize_policy_survives_non_finite_cost():
+    """Regression: a NaN predicted cost must make L-BFGS back off, not crash."""
+    from furuta.agents.pilco import pilco as P
+
+    class NaNGP:
+        def moments(self, m, S):
+            nan = torch.full((4,), float("nan"), dtype=DT)
+            return nan, torch.eye(4, dtype=DT), torch.zeros(6, 4, dtype=DT)
+
+    pol = P.RBFPolicy(n_basis=5)
+    P.optimize_policy(pol, NaNGP(), torch.zeros(4, dtype=DT), 1e-3 * torch.eye(4, dtype=DT),
+                      3, P.CostConfig(), max_iter=3)

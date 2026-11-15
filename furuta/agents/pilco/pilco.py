@@ -144,8 +144,9 @@ def optimize_policy(policy, gp, m0, S0, horizon, cost, max_iter: int = 150, verb
         J = rollout_cost(m0, S0, policy, gp, horizon, cost)
         if not torch.isfinite(J):
             # Numerical blow-up (e.g. huge predicted variance): push back with a big loss.
-            J = torch.as_tensor(1e3 * horizon, dtype=DTYPE, requires_grad=True)
-            return J
+            # Grads stay None (treated as zero by L-BFGS), so the line search just backtracks.
+            opt.zero_grad()
+            return torch.tensor(1e3 * horizon, dtype=DTYPE)
         J.backward()
         state["n"] += 1
         state["best"] = min(state["best"], J.item())

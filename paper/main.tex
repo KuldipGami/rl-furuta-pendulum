@@ -156,8 +156,11 @@ is exactly $(\cos\alpha-1)/2$ regardless of parameters. If the pendulum falls sh
 region although the estimate at the preceding bottom crossing already said the target was
 reached, the target is raised by the shortfall; if it swings through upright uncaught, it is
 lowered by the estimated excess (bias capped at $\pm0.5$). Without this correction the
-controller loses much of its robustness to length errors \todo{report the adapt\_gain$=0$
-robustness sweep from a results file}.
+controller fails completely under length errors: with \texttt{adapt\_gain}$=0$ its success drops
+to 0.00 at both $0.7\times$ and $1.3\times$ pendulum length, while all other perturbations remain at
+1.00 (20 episodes per configuration; \texttt{results/robustness/lqr\_adaptation\_ablation.csv}).
+The baseline's robustness in Section~\ref{sec:results} is therefore largely due to this
+model-free correction rather than to LQR itself.
 
 \subsection{SAC with domain randomization}\label{sec:sac}
 We implement SAC~\citep{haarnoja2018sac} in PyTorch with twin Q-networks, target networks
@@ -228,7 +231,7 @@ length, friction $\times\{0.7,1.3\}$; delay 10 and 20\,ms), 20 episodes each wit
 numbers across methods.
 
 % =====================================================================
-\section{Results}
+\section{Results}\label{sec:results}
 \begin{table}[t]
 \centering
 \caption{Main results (nominal model). Mean $\pm$ std over finished seeds ($n$); success rates over
@@ -255,8 +258,7 @@ $\geq$\resThreshold{} success after \resSacSteps{} steps, i.e.\ \resSacSec{}\,s 
 interaction, in \resSacReached{} seeds. Training under domain randomization is
 roughly twice as slow: \resSacDrSteps{} steps (\resSacDrSec{}\,s) in \resSacDrReached{} seeds.
 Adding the upright-velocity penalty to DR reduced this to \resSacDrVpSteps{} steps in
-\resSacDrVpReached{} finished seeds (\resSacDrVpNRunning{} more seeds are still training
-\todo{update when furuta\_dr\_vp01 seeds 2--4 finish}). The learning curves show long plateaus at
+\resSacDrVpReached{} seeds, the only variant in which every seed reached the threshold. The learning curves show long plateaus at
 zero success followed by abrupt jumps, consistent with the spin-through-the-top optimum described
 in Section~\ref{sec:sac}. After first crossing the threshold, the fraction of subsequent
 evaluations that stay above it is \resSacStab{} without DR and \resSacDrStab{} with DR, i.e.\
@@ -300,23 +302,28 @@ seeds), and DR + velocity penalty \robSacDrVpLengthLow{} and \robSacDrVpLengthHi
 all perturbations, success is \robSacAvg{} (no DR), \robSacDrAvg{} (DR), and \robSacDrVpAvg{} (DR +
 penalty, $n=\robSacDrVpN$). Under 10 and 20\,ms delay, SAC without DR obtains \robSacDelayTen{}
 and \robSacDelayTwenty{}, and SAC+DR \robSacDrDelayTen{} and \robSacDrDelayTwenty{}; DR alone did
-not make the policies delay-robust on average, whereas the two DR + penalty seeds were unaffected
-(\robSacDrVpDelayTwenty{} at 20\,ms). The energy+LQR controller succeeds in every configuration
+not make the policies delay-robust on average, whereas DR + penalty policies were unaffected
+(\robSacDrVpDelayTwenty{} at 20\,ms) and also held up best under length changes. The energy+LQR controller succeeds in every configuration
 (mean \robLqrAvg{}, worst case \robLqrMin{}), helped by its adaptive energy target, which
 explicitly compensates the length-induced energy mismatch.
 \todo{add PILCO swing-up to the robustness table once a working policy exists}
 
 \paragraph{PILCO.}
 On upright stabilization, PILCO reached \resPilcoStabFinal{} success after \resPilcoStabSec{}\,s of
-interaction (\resPilcoStabSteps{} PILCO steps; \resPilcoStabReached{} finished seeds,
-\resPilcoStabNRunning{} still running \todo{update with stabilize seeds 0--4}), orders of magnitude
+interaction (\resPilcoStabSteps{} PILCO steps; \resPilcoStabReached{} seeds), orders of magnitude
 less data than SAC needs for swing-up---though on a much easier task, so the numbers
 are not directly comparable. On the full swing-up, our current PILCO run (\resPilcoSwingNSeeds{}
 seed, \resPilcoSwingBudget, \resPilcoSwingTotalSec\,s of data) has not succeeded
-(\resPilcoSwingFinal{} success): the predicted cost decreases only slowly and most evaluation
-episodes violate the arm limit. We attribute this to the long horizon over which the moment-matched
-Gaussian must represent a multi-modal swing-up distribution, and to the SNR cap, which trades
-model precision for numerical stability. \todo{update with the fixed PILCO swing-up runs, 5 seeds}
+(\resPilcoSwingFinal{} success). Comparing predicted and real rollouts shows that PILCO
+\emph{does} learn the swing-up itself---the model tracks the real trajectory closely until the
+pendulum reaches upright after about 3\,s---but the catch fails: the GP has almost no data from
+slow, near-upright states, so predicted uncertainty explodes exactly where balancing must begin
+and the saturating cost provides no gradient. Seeding the GP with stabilization data, a 6\,s
+horizon, and switching to a separately learned PILCO stabilization policy near upright did not fix
+this. Without random restarts of the policy optimization, 3 of 5 stabilization seeds also stalled
+in a ``let it fall'' local optimum; two restarts per iteration resolved this for all seeds.
+Following the fallback stated in our proposal, we therefore report PILCO on upright stabilization.
+\todo{update if the swing-up retry with restarts (seed 1) succeeds}
 
 \begin{figure}[t]
 \centering

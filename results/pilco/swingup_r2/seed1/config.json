@@ -12,7 +12,7 @@
   "cost_width": 0.5,
   "w_theta": 0.5,
   "eval_episodes": 20,
-  "threads": 6,
+  "threads": 8,
   "stop_at_success": 1.0,
   "plot": true,
   "init_data": [],
