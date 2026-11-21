@@ -3,3 +3,8 @@
 [pilco swingup s1] it  1  data   1.9s  J_pred  44.19  J_real  11.00  success 0.00  ttb nan  viol 1.00  (398 evals, 198s)
   restart 1: J_pred 47.09 < 48.40, switching policy
 [pilco swingup s1] it  2  data   6.9s  J_pred  47.09  J_real  49.99  success 0.00  ttb nan  viol 0.00  (562 evals, 671s)
+  restart 2: J_pred 44.40 < 46.22, switching policy
+[pilco swingup s1] it  3  data  11.9s  J_pred  44.40  J_real  49.88  success 0.00  ttb nan  viol 1.00  (435 evals, 1634s)
+  restart 2: J_pred 45.60 < 45.73, switching policy
+[pilco swingup s1] it  4  data  16.9s  J_pred  45.60  J_real  44.62  success 0.00  ttb nan  viol 0.00  (562 evals, 2487s)
+[pilco swingup s1] it  5  data  21.9s  J_pred  44.66  J_real  42.25  success 0.00  ttb nan  viol 0.80  (555 evals, 3556s)
