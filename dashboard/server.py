@@ -95,7 +95,14 @@ def main():
     args = ap.parse_args()
     # Jobs are our children while we run; let the kernel reap them (exit codes go to files).
     signal.signal(signal.SIGCHLD, signal.SIG_IGN)
-    httpd = serve(args.port)
+    try:
+        httpd = serve(args.port)
+    except OSError as e:
+        if e.errno != 98:  # EADDRINUSE
+            raise
+        raise SystemExit(f"Port {args.port} is already in use, probably by another dashboard.\n"
+                         f"Open http://127.0.0.1:{args.port} or start one on another port: "
+                         f"uv run python -m dashboard.server --port {args.port + 1}")
     print(f"dashboard on http://127.0.0.1:{args.port}  (Ctrl+C to quit; jobs keep running)", flush=True)
     try:
         httpd.serve_forever()
