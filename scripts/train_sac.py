@@ -32,6 +32,7 @@ import csv
 import json
 import math
 import os
+import signal
 import sys
 import time
 from dataclasses import asdict
@@ -119,8 +120,17 @@ def save_resume(path: Path, agent, buf, rng, step, n_episodes, best_key, wall_s)
     os.replace(tmp, path)  # atomic: never leaves a half-written checkpoint
 
 
+_STOP = {"requested": False}
+
+
+def _request_stop(signum, frame):
+    _STOP["requested"] = True  # handled at the next step: save resume.pt, then exit
+
+
 def main(argv=None):
     args = parse_args(argv)
+    _STOP["requested"] = False
+    signal.signal(signal.SIGTERM, _request_stop)
     torch.set_num_threads(args.threads)
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
@@ -218,6 +228,13 @@ def main(argv=None):
 
         if args.checkpoint_every and (step % args.checkpoint_every == 0 or step == args.total_steps):
             save_resume(resume_path, agent, buf, rng, step, n_episodes, best_key, time.time() - t0)
+
+        if _STOP["requested"]:
+            save_resume(resume_path, agent, buf, rng, step, n_episodes, best_key, time.time() - t0)
+            prog_f.close()
+            ep_f.close()
+            print(f"stopped by signal at step {step}; resume.pt saved (continue with --resume)", flush=True)
+            sys.exit(143)
 
     agent.save(out / "final.pt")
     prog_f.close()

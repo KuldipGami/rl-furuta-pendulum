@@ -10,3 +10,4 @@ results/**/resume.pt
 results/**/resume.tmp
 results/**/data.npz
 results/**/gp_last.pt
+results/jobs/

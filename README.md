@@ -29,6 +29,25 @@ results/    logs, checkpoints, CSVs, figures, videos
 paper/      LaTeX draft (main.tex, refs.bib, generated tables/)
 ```
 
+## Experiment dashboard
+
+A local web GUI to start, pause, continue, stop and resume experiments, with live
+progress (percent, ETA, success rate, mini learning curve, log tail) and CPU, memory and disk use.
+
+```bash
+uv run python -m dashboard.server        # then open http://127.0.0.1:8765
+```
+
+- Jobs are defined in `dashboard/jobs.py`. The browser can only start jobs listed there.
+  Add an experiment by adding a `Job`, then reload the page.
+- Jobs run detached: closing the dashboard (or the browser) does not stop them, and
+  reopening it shows their live state again. Logs: `results/jobs/logs/<id>.log`.
+- **Pause / Continue** freezes a job in memory (SIGSTOP/SIGCONT).
+- **Stop** sends SIGTERM. SAC saves `resume.pt` immediately, and PILCO keeps the state of its
+  last finished iteration. **Resume** restarts the job with `--resume`.
+- After a reboot, jobs show as *interrupted*; use **Resume** to continue them.
+- "Other project processes" lists training scripts started by hand, so they can be paused or stopped too.
+
 ## Reproducing the results
 
 | Step | Command |

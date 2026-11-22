@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment Dashboard</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #6b7385; --line: #e3e6ec;
+    --accent: #3b6fd8; --ok: #1f9d55; --warn: #c98a12; --bad: #d14343; --idle: #8a93a6;
+    --track: #e9ecf2; --btn: #f1f3f7; --btn-hover: #e4e8ef; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --panel: #1a1e26; --text: #e6e9ef; --muted: #8d95a7; --line: #2a303b;
+      --accent: #6d9bff; --ok: #3ccf7f; --warn: #e4b04a; --bad: #ff6b6b; --idle: #6f788b;
+      --track: #262c37; --btn: #232935; --btn-hover: #2d3442;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+           padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+  h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  .sys { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; margin-left: auto; align-items: center; }
+  .sys b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .meter { display: inline-block; width: 60px; height: 6px; background: var(--track); border-radius: 3px;
+           vertical-align: middle; margin-left: 6px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--accent); }
+  .conn { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+  .conn.off { background: var(--bad); }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px 20px 320px; }
+  .group { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
+  .ghead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .ghead h2 { font-size: 14.5px; margin: 0; font-weight: 620; }
+  .ghead p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .gsum { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .gactions { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+  .job { display: grid; grid-template-columns: 112px minmax(110px, 1fr) minmax(180px, 2.2fr) 150px 120px auto;
+         gap: 12px; align-items: center; padding: 9px 14px; border-top: 1px solid var(--line); }
+  .job:first-of-type { border-top: 0; }
+  .job.sel { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .label { font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; text-transform: capitalize; }
+  .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .s-running { color: var(--accent); } .s-running::before { animation: pulse 1.4s infinite; }
+  .s-paused { color: var(--warn); } .s-finished { color: var(--ok); }
+  .s-failed { color: var(--bad); } .s-stopped, .s-interrupted { color: var(--warn); } .s-idle { color: var(--idle); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .bar { height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); transition: width .6s ease; }
+  .s-fin .bar i { background: var(--ok); }
+  .ptext { margin-top: 3px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
+           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .metrics { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.5; }
+  .metrics b { color: var(--text); font-weight: 600; }
+  svg.spark { width: 120px; height: 30px; display: block; }
+  .actions { display: flex; gap: 5px; justify-content: flex-end; flex-wrap: wrap; }
+  button { font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line);
+           background: var(--btn); color: var(--text); cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { background: var(--btn-hover); }
+  button:disabled { opacity: .35; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--bad); }
+  button.hide { display: none; }
+  #log { position: fixed; left: 0; right: 0; bottom: 0; height: 290px; background: var(--panel);
+         border-top: 1px solid var(--line); display: none; flex-direction: column; z-index: 6; }
+  #log.open { display: flex; }
+  #log .lh { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+  #log pre { flex: 1; margin: 0; padding: 10px 16px; overflow: auto; font: 12px/1.45 var(--mono); white-space: pre-wrap; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  td { padding: 7px 14px; border-top: 1px solid var(--line); vertical-align: middle; }
+  td.cmd { font-family: var(--mono); font-size: 11.5px; color: var(--muted); word-break: break-all; }
+  .empty { padding: 12px 14px; color: var(--muted); font-size: 12.5px; }
+  #toast { position: fixed; right: 16px; bottom: 16px; background: var(--bad); color: #fff; padding: 9px 14px;
+           border-radius: 8px; font-size: 13px; display: none; z-index: 9; max-width: 420px; }
+  @media (max-width: 900px) {
+    .job { grid-template-columns: 1fr 1fr; }
+    .job .pcol, .job .actions { grid-column: 1 / -1; }
+    .actions { justify-content: flex-start; }
+    .sys { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Experiment Dashboard</h1>
+  <div class="sys" id="sys"></div>
+</header>
+<main id="main"><div class="empty">Loading…</div></main>
+<section id="log">
+  <div class="lh"><b id="logTitle">Log</b><span class="gsum" id="logInfo"></span>
+    <label class="gsum" style="margin-left:auto"><input type="checkbox" id="follow" checked> follow</label>
+    <button onclick="closeLog()">Close</button></div>
+  <pre id="logText"></pre>
+</section>
+<div id="toast"></div>
+<script>
+const POLL_MS = 2000;
+let data = null, logId = null, lastOk = 0;
+
+const fmtNum = v => v == null ? "—" : Math.abs(v) >= 1e6 ? (v/1e6).toFixed(2).replace(/\.?0+$/,"") + "M"
+  : Math.abs(v) >= 1e3 ? (v/1e3).toFixed(1).replace(/\.0$/,"") + "k" : (+v).toFixed(Number.isInteger(+v) ? 0 : 2);
+const fmtDur = s => { if (s == null || !isFinite(s)) return ""; s = Math.round(s);
+  const h = Math.floor(s/3600), m = Math.floor(s%3600/60); return h ? `${h}h ${m}m` : m ? `${m}m ${s%60}s` : `${s}s`; };
+const ago = t => t ? fmtDur(Date.now()/1000 - t) + " ago" : "";
+const gb = b => (b/2**30).toFixed(0) + " GB";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", 5000); }
+
+async function post(url, body) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (j.error) toast(j.error);
+  if (j.results) { const bad = Object.entries(j.results).filter(([, v]) => v !== "ok");
+    if (bad.length) toast(bad.map(([k, v]) => `${k}: ${v}`).join("; ")); }
+  refresh();
+}
+
+function jobById(id) { for (const g of data.groups) for (const j of g.jobs) if (j.id === id) return j; }
+
+function act(id, action) {
+  const j = jobById(id);
+  if (action === "start" && j.has_results &&
+      !confirm(`"${j.label}" already has results. Starting fresh overwrites its progress log.` +
+               (j.can.resume ? "\n\nTip: use Resume to continue instead." : "") + "\n\nStart from scratch?")) return;
+  if (action === "stop" && !j.resumable && !confirm(`Stop "${j.label}"? This job cannot be resumed; its progress is lost.`)) return;
+  post("/api/action", {id, action});
+}
+
+function groupAct(name, action) {
+  const g = data.groups.find(g => g.name === name);
+  const targets = g.jobs.filter(j => j.can[action]);
+  if (action === "start" && targets.some(j => j.has_results) &&
+      !confirm(`Some jobs in this group already have results; starting fresh overwrites them. Continue?`)) return;
+  if (action === "stop" && !confirm(`Stop ${targets.length} job(s) in "${name}"?`)) return;
+  targets.forEach(j => post("/api/action", {id: j.id, action}));
+}
+
+function spark(h) {
+  if (!h || !h.x || h.x.length < 2) return '<svg class="spark"></svg>';
+  const xs = h.x, ys = h.success.map(v => v ?? 0), x0 = xs[0], x1 = xs[xs.length-1] || 1;
+  const pts = xs.map((x, i) => [((x - x0) / ((x1 - x0) || 1)) * 118 + 1, 28 - ys[i] * 26]);
+  const line = pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ");
+  return `<svg class="spark" viewBox="0 0 120 30" preserveAspectRatio="none" aria-label="success rate history">
+    <line x1="1" x2="119" y1="2.6" y2="2.6" stroke="var(--line)" stroke-dasharray="2 2"/>
+    <polygon points="1,28 ${line} 119,28" fill="var(--accent)" opacity=".13"/>
+    <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+
+function progressText(j) {
+  const p = j.progress || {};
+  if (p.done == null) return j.status === "idle" ? "not started" : "waiting for first progress row…";
+  const unit = j.kind === "pilco" ? " it" : j.kind === "robustness" ? " evals" : "";
+  let s = `${fmtNum(p.done)}${p.total ? " / " + fmtNum(p.total) : ""}${unit}`;
+  if (p.pct != null) s += ` · ${p.pct.toFixed(p.pct < 10 ? 1 : 0)}%`;
+  if (p.eta_s) s += ` · ETA ${fmtDur(p.eta_s)}`;
+  if (p.updated && (j.status === "running" || j.status === "paused")) s += ` · updated ${ago(p.updated)}`;
+  return s;
+}
+
+function metricsHtml(j) {
+  const m = (j.progress || {}).metrics || {};
+  const rows = [];
+  if (m.success != null) rows.push(`success <b>${(m.success * 100).toFixed(0)}%</b>`);
+  if (m.return != null) rows.push(`return <b>${(Math.round(m.return) || 0).toFixed(0)}</b>`);
+  if (m.ttb != null) rows.push(`balance <b>${m.ttb.toFixed(2)} s</b>`);
+  if (m.J_pred != null) rows.push(`J<sub>pred</sub> <b>${m.J_pred.toFixed(1)}</b>`);
+  if (m.data_s != null) rows.push(`data <b>${m.data_s.toFixed(0)} s</b>`);
+  return rows.join("<br>") || "";
+}
+
+function btn(id, action, label, enabled, cls = "") {
+  return `<button class="${cls}${enabled ? "" : " hide"}" onclick="act('${id}','${action}')">${label}</button>`;
+}
+
+function render() {
+  const s = data.system;
+  const load = s.load1 / s.cpus, memUsed = 1 - s.mem_avail / s.mem_total;
+  document.getElementById("sys").innerHTML =
+    `<span>CPU <b>${(load*100).toFixed(0)}%</b><span class="meter"><i style="width:${Math.min(100, load*100)}%"></i></span></span>
+     <span>Memory <b>${(memUsed*100).toFixed(0)}%</b><span class="meter"><i style="width:${memUsed*100}%"></i></span></span>
+     <span>Disk free <b>${gb(s.disk_free)}</b></span>
+     <span><span class="conn" id="conn"></span> live</span>`;
+
+  let html = "";
+  for (const g of data.groups) {
+    const counts = {};
+    g.jobs.forEach(j => counts[j.status] = (counts[j.status] || 0) + 1);
+    const summary = Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(" · ");
+    const any = a => g.jobs.some(j => j.can[a]);
+    const gb_ = (a, label, cls = "") => any(a) ? `<button class="${cls}" onclick='groupAct(${esc(JSON.stringify(g.name))},"${a}")'>${label}</button>` : "";
+    html += `<section class="group"><div class="ghead"><div><h2>${esc(g.name)}</h2><p>${esc(g.description)}</p></div>
+      <span class="gsum">${summary}</span>
+      <div class="gactions">${gb_("start", "Start all", "primary")}${gb_("resume", "Resume all")}${gb_("pause", "Pause all")}
+        ${gb_("continue", "Continue all")}${gb_("stop", "Stop all", "danger")}</div></div>`;
+    for (const j of g.jobs) {
+      const p = j.progress || {};
+      html += `<div class="job${logId === j.id ? " sel" : ""}${j.status === "finished" ? " s-fin" : ""}">
+        <span class="badge s-${j.status}">${j.status}</span>
+        <span class="label" title="${esc(j.id)}">${esc(j.label)}</span>
+        <div class="pcol"><div class="bar"><i style="width:${p.pct ?? 0}%"></i></div><div class="ptext">${progressText(j)}</div></div>
+        <div class="metrics">${metricsHtml(j)}</div>
+        <div>${spark(p.history)}</div>
+        <div class="actions">
+          ${btn(j.id, "start", "Start", j.can.start, j.can.resume ? "" : "primary")}
+          ${btn(j.id, "resume", "Resume", j.can.resume, "primary")}
+          ${btn(j.id, "pause", "Pause", j.can.pause)}
+          ${btn(j.id, "continue", "Continue", j.can.continue, "primary")}
+          ${btn(j.id, "stop", "Stop", j.can.stop, "danger")}
+          <button onclick="openLog('${j.id}')">Log</button>
+        </div></div>`;
+    }
+    html += `</section>`;
+  }
+  const ext = data.external;
+  html += `<section class="group"><div class="ghead"><div><h2>Other project processes</h2>
+    <p>Training or evaluation scripts started outside the dashboard.</p></div></div>` +
+    (ext.length ? `<table>${ext.map(e => `<tr><td style="width:70px">${e.pid}</td>
+        <td style="width:80px"><span class="badge s-${e.state === "T" ? "paused" : "running"}">${e.state === "T" ? "paused" : "running"}</span></td>
+        <td class="cmd">${esc(e.cmd)}</td><td style="width:220px;text-align:right">
+        ${e.state === "T" ? `<button class="primary" onclick="extAct(${e.pid},'continue')">Continue</button>`
+                          : `<button onclick="extAct(${e.pid},'pause')">Pause</button>`}
+        <button class="danger" onclick="extAct(${e.pid},'stop')">Stop</button></td></tr>`).join("")}</table>`
+      : `<div class="empty">None running.</div>`) + `</section>`;
+  document.getElementById("main").innerHTML = html;
+}
+
+function extAct(pid, action) {
+  if (action === "stop" && !confirm(`Send stop (SIGTERM) to process ${pid}?`)) return;
+  post("/api/external", {pid, action});
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/status");
+    data = await r.json(); lastOk = Date.now(); render();
+  } catch (e) { const c = document.getElementById("conn"); if (c) c.classList.add("off"); }
+}
+
+async function refreshLog() {
+  if (!logId) return;
+  const r = await fetch(`/api/log?id=${encodeURIComponent(logId)}&n=400`);
+  const j = await r.json(), pre = document.getElementById("logText");
+  const atBottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 30;
+  pre.textContent = j.text || "(no log yet)";
+  if (document.getElementById("follow").checked && atBottom) pre.scrollTop = pre.scrollHeight;
+  const job = jobById(logId);
+  document.getElementById("logInfo").textContent = job ? `${job.status} · results/jobs/logs/${logId}.log` : "";
+}
+
+function openLog(id) { logId = id; const job = jobById(id);
+  document.getElementById("logTitle").textContent = `Log: ${job ? job.label : id}`;
+  document.getElementById("log").classList.add("open");
+  const pre = document.getElementById("logText"); pre.textContent = "";
+  refreshLog().then(() => pre.scrollTop = pre.scrollHeight); render(); }
+function closeLog() { logId = null; document.getElementById("log").classList.remove("open"); render(); }
+
+refresh();
+setInterval(refresh, POLL_MS);
+setInterval(refreshLog, POLL_MS);
+</script>
+</body>
+</html>
