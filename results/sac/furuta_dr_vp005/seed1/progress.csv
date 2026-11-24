@@ -1,0 +1,2 @@
+step,env_seconds,episodes,success_rate,ttb_mean,mean_return,std_return,violation_rate,alpha,critic_loss,actor_loss,q_mean,entropy,wall_s
+5000,100.0,56,0.0,nan,196.48824714033498,1.5117638642982667,0.0,0.09499858319759369,26.3946475982666,9.824288368225098,-11.155108451843262,-1.0462334156036377,94.2

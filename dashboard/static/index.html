@@ -122,22 +122,37 @@ async function post(url, body) {
 
 function jobById(id) { for (const g of data.groups) for (const j of g.jobs) if (j.id === id) return j; }
 
+// Ignore repeated clicks on the same job/group for a few seconds (no double starts).
+const busy = new Map();
+function claim(key) { const t = busy.get(key); if (t && Date.now() - t < 4000) return false;
+  busy.set(key, Date.now()); return true; }
+
 function act(id, action) {
   const j = jobById(id);
   if (action === "start" && j.has_results &&
       !confirm(`"${j.label}" already has results. Starting fresh overwrites its progress log.` +
                (j.can.resume ? "\n\nTip: use Resume to continue instead." : "") + "\n\nStart from scratch?")) return;
   if (action === "stop" && !j.resumable && !confirm(`Stop "${j.label}"? This job cannot be resumed; its progress is lost.`)) return;
+  if (!claim(id)) return;
   post("/api/action", {id, action});
 }
 
 function groupAct(name, action) {
   const g = data.groups.find(g => g.name === name);
-  const targets = g.jobs.filter(j => j.can[action]);
-  if (action === "start" && targets.some(j => j.has_results) &&
-      !confirm(`Some jobs in this group already have results; starting fresh overwrites them. Continue?`)) return;
+  let targets = g.jobs.filter(j => j.can[action]);
+  if (action === "start") {
+    // "Start all" never overwrites: it starts only jobs without results.
+    const fresh = targets.filter(j => !j.has_results);
+    if (!fresh.length) {
+      if (!targets.length) return;
+      if (!confirm(`Every startable job in "${name}" already has results.\n` +
+                   `Start ${targets.length} job(s) from scratch and overwrite them?` +
+                   (targets.some(j => j.can.resume) ? "\n\n(Use Resume all to continue them instead.)" : ""))) return;
+    } else targets = fresh;
+  }
   if (action === "stop" && !confirm(`Stop ${targets.length} job(s) in "${name}"?`)) return;
-  targets.forEach(j => post("/api/action", {id: j.id, action}));
+  if (!targets.length || !claim("group:" + name + ":" + action)) return;
+  post("/api/action", {group: name, action, ids: targets.map(j => j.id)});
 }
 
 function spark(h) {

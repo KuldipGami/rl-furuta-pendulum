@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import signal
+import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,6 +24,8 @@ STATIC = Path(__file__).resolve().parent / "static"
 
 
 def make_handler(manager: JobManager):
+    action_lock = threading.Lock()  # one state-changing request at a time
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):  # keep the terminal quiet
             pass
@@ -55,11 +58,22 @@ def make_handler(manager: JobManager):
         def do_POST(self):
             url = urlparse(self.path)
             try:
+                with action_lock:
+                    return self._post(url)
+            except Exception as e:  # noqa: BLE001
+                return self._json({"error": str(e)}, HTTPStatus.BAD_REQUEST)
+
+        def _post(self, url):
+            try:
                 n = int(self.headers.get("Content-Length", 0))
                 body = json.loads(self.rfile.read(n) or b"{}")
                 action = body.get("action")
                 if url.path == "/api/action":
-                    ids = [body["id"]] if "id" in body else self._group_ids(body.get("group"))
+                    if "id" in body:
+                        ids = [body["id"]]
+                    else:  # a group action, optionally limited to some of its jobs
+                        group_ids = self._group_ids(body.get("group"))
+                        ids = [i for i in body.get("ids", group_ids) if i in group_ids]
                     results = {}
                     for job_id in ids:
                         try:

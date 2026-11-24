@@ -13,7 +13,9 @@ known even if the dashboard was restarted meanwhile.
 
 from __future__ import annotations
 
+import contextlib
 import csv
+import fcntl
 import json
 import os
 import re
@@ -21,6 +23,7 @@ import shlex
 import shutil
 import signal
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -61,6 +64,32 @@ class JobManager:
         self.python = python
         self.nice = nice
         self._state_file = state_dir / "state.json"
+        self._lock_file = state_dir / ".lock"
+        self._tlock = threading.RLock()
+        self._depth = threading.local()
+
+    @contextlib.contextmanager
+    def _locked(self):
+        """Serialize state changes across threads AND across dashboard processes.
+
+        Re-entrant: nested use in the same thread does not take the file lock again
+        (a second flock through a new file handle would deadlock this process).
+        """
+        with self._tlock:
+            depth = getattr(self._depth, "n", 0)
+            self._depth.n = depth + 1
+            try:
+                if depth:
+                    yield
+                    return
+                with open(self._lock_file, "a") as lf:
+                    fcntl.flock(lf, fcntl.LOCK_EX)
+                    try:
+                        yield
+                    finally:
+                        fcntl.flock(lf, fcntl.LOCK_UN)
+            finally:
+                self._depth.n = depth
 
     # ----------------------------------------------------------------- state
     def _load(self) -> dict:
@@ -80,17 +109,37 @@ class JobManager:
     def exit_path(self, job: Job) -> Path:
         return self.state_dir / f"{job.id}.exit"
 
+    def _signature_pgids(self, job: Job, procs: dict) -> set[int]:
+        """Process groups of live Python processes running exactly this job's command."""
+        sig = " ".join(job.args)
+        return {p["pgrp"] for p in procs.values()
+                if p["cmd"].startswith(str(self.python)) and
+                (p["cmd"].endswith(sig) or p["cmd"].endswith(sig + " --resume"))}
+
     def _members(self, job: Job, procs: dict) -> list[dict]:
-        """Live processes of this job's process group (empty if not running)."""
+        """Live processes of this job (empty if not running).
+
+        Uses the recorded process group; if that is gone but the job's exact command
+        is still running (e.g. state was lost or the job was started by hand), the
+        running group is adopted so it can be paused/stopped from the dashboard.
+        """
         st = self._load().get(job.id)
-        if not st:
+        if st:
+            members = [p for p in procs.values() if p["pgrp"] == st["pgid"]]
+            # Guard against PID reuse: the group must still run this job's command.
+            if st["pgid"] in self._signature_pgids(job, procs) or any(
+                    " ".join(job.args) in p["cmd"] for p in members):
+                return members
+        found = self._signature_pgids(job, procs)
+        if not found:
             return []
-        pgid = st["pgid"]
-        members = [p for pid, p in procs.items() if p["pgrp"] == pgid]
-        # Guard against PID reuse: the group must still contain this job's command.
-        if not any(job.args[0] in p["cmd"] for p in members):
-            return []
-        return members
+        pgid = min(found)
+        with self._locked():
+            state = self._load()
+            state[job.id] = {**state.get(job.id, {"started": time.time(), "resume": False}),
+                             "pgid": pgid, "adopted": True}
+            self._save(state)
+        return [p for p in procs.values() if p["pgrp"] == pgid]
 
     # --------------------------------------------------------------- status
     def status(self, job: Job, procs: dict | None = None) -> str:
@@ -121,7 +170,12 @@ class JobManager:
 
     # -------------------------------------------------------------- actions
     def start(self, job: Job, resume: bool = False) -> None:
-        if self.status(job) in ("running", "paused"):
+        with self._locked():  # check-and-record atomically: never two copies of a job
+            self._start_locked(job, resume)
+
+    def _start_locked(self, job: Job, resume: bool) -> None:
+        procs = _proc_table()
+        if self.status(job, procs) in ("running", "paused") or self._signature_pgids(job, procs):
             raise RuntimeError(f"{job.id} is already running")
         cmd = [str(self.python), *job.args] + (["--resume"] if resume else [])
         log, exitf = self.log_path(job), self.exit_path(job)

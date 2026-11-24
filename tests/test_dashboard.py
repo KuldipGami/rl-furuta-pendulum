@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import threading
 import time
@@ -162,3 +163,81 @@ def test_http_api(mgr):
         assert "=== start" in log["text"]
     finally:
         httpd.shutdown()
+
+
+def _multi_mgr(tmp_path, n):
+    script = tmp_path / "scripts" / "fake_job.py"
+    script.parent.mkdir(exist_ok=True)
+    script.write_text(FAKE)
+    jobs = [Job(f"j{i}", f"job {i}", [str(script), str(tmp_path / f"out{i}"), "400"], "sac",
+                tmp_path / f"out{i}", total=400, resumable=True) for i in range(n)]
+    return jobs, (lambda: JobManager([Group("g", "d", jobs)], state_dir=tmp_path / "state",
+                                     python=Path(sys.executable), nice=0))
+
+
+def _live_copies(job, python=sys.executable):
+    from dashboard.manager import _proc_table
+    sig = " ".join(job.args)
+    return [p for p in _proc_table().values() if p["cmd"].startswith(python) and sig in p["cmd"]]
+
+
+def test_concurrent_starts_of_different_jobs_lose_no_state(tmp_path):
+    """Regression: parallel 'Start all' requests used to overwrite each other's state."""
+    jobs, make = _multi_mgr(tmp_path, 8)
+    m = make()
+    try:
+        ts = [threading.Thread(target=m.start, args=(j,)) for j in jobs]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        state = json.loads((tmp_path / "state" / "state.json").read_text())
+        assert set(state) == {j.id for j in jobs}
+        wait(lambda: all(m.status(j) == "running" for j in jobs))
+    finally:
+        for j in jobs:
+            try:
+                m.stop(j)
+            except RuntimeError:
+                pass
+
+
+def test_same_job_started_concurrently_runs_once_even_from_two_dashboards(tmp_path):
+    jobs, make = _multi_mgr(tmp_path, 1)
+    job = jobs[0]
+    m1, m2 = make(), make()  # two dashboards sharing the same state dir
+    errors = []
+
+    def go(m):
+        try:
+            m.start(job)
+        except RuntimeError as e:
+            errors.append(e)
+
+    try:
+        ts = [threading.Thread(target=go, args=(m,)) for m in (m1, m2, m1, m2, m1)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        wait(lambda: len(_live_copies(job)) >= 1)
+        time.sleep(0.5)
+        assert len(_live_copies(job)) == 1
+        assert len(errors) == 4
+    finally:
+        m1.stop(job)
+
+
+def test_orphan_with_same_command_is_adopted_and_blocks_start(tmp_path):
+    jobs, make = _multi_mgr(tmp_path, 1)
+    job = jobs[0]
+    m = make()
+    orphan = subprocess.Popen([sys.executable, *job.args], start_new_session=True,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        wait(lambda: len(_live_copies(job)) == 1)
+        assert m.status(job) == "running"  # adopted although never started by the dashboard
+        with pytest.raises(RuntimeError):
+            m.start(job)
+        m.stop(job)
+        orphan.wait(timeout=10)
+        assert orphan.returncode in (143, -15)
+    finally:
+        if orphan.poll() is None:
+            orphan.kill()
