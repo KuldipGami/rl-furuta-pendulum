@@ -257,8 +257,9 @@ Table~\ref{tab:main} and Figure~\ref{fig:curves} summarize training. SAC without
 $\geq$\resThreshold{} success after \resSacSteps{} steps, i.e.\ \resSacSec{}\,s of simulated
 interaction, in \resSacReached{} seeds. Training under domain randomization is
 roughly twice as slow: \resSacDrSteps{} steps (\resSacDrSec{}\,s) in \resSacDrReached{} seeds.
-Adding the upright-velocity penalty to DR reduced this to \resSacDrVpSteps{} steps in
-\resSacDrVpReached{} seeds, the only variant in which every seed reached the threshold. The learning curves show long plateaus at
+Adding the upright-velocity penalty reduced this to \resSacDrVpSteps{} steps with DR
+(\resSacDrVpReached{} seeds) and to \resSacVpSteps{} steps without it (\resSacVpReached{} seeds,
+\resSacVpSec{}\,s): with the penalty every seed reached the threshold, in both settings. The learning curves show long plateaus at
 zero success followed by abrupt jumps, consistent with the spin-through-the-top optimum described
 in Section~\ref{sec:sac}. After first crossing the threshold, the fraction of subsequent
 evaluations that stay above it is \resSacStab{} without DR and \resSacDrStab{} with DR, i.e.\
@@ -305,8 +306,39 @@ and \robSacDelayTwenty{}, and SAC+DR \robSacDrDelayTen{} and \robSacDrDelayTwent
 not make the policies delay-robust on average, whereas DR + penalty policies were unaffected
 (\robSacDrVpDelayTwenty{} at 20\,ms) and also held up best under length changes. The energy+LQR controller succeeds in every configuration
 (mean \robLqrAvg{}, worst case \robLqrMin{}), helped by its adaptive energy target, which
-explicitly compensates the length-induced energy mismatch.
-\todo{add PILCO swing-up to the robustness table once a working policy exists}
+explicitly compensates the length-induced energy mismatch. (PILCO is omitted: only its
+stabilization policies succeed, and those do not perform the swing-up being tested.)
+
+\paragraph{What the penalty and DR each contribute.}
+Training with the velocity penalty but \emph{without} DR completes a $2\times2$ design
+(Table~\ref{tab:robust}). The two ingredients turn out to address different failure modes. The
+penalty alone makes learning reliable and fast---\resSacVpReached{} seeds reach the threshold after
+\resSacVpSteps{} steps, the fewest of any SAC variant---and removes the delay sensitivity
+(\robSacVpDelayTwenty{} at 20\,ms), but it leaves length robustness untouched
+(\robSacVpLengthLow{} at length $\times0.7$). Only training under DR yields policies that tolerate
+length changes; combining both gives the most robust learned controller. The penalty therefore acts
+on the optimization (avoiding the spin-through-the-top plateau and producing a smoother catch),
+whereas DR acts on the range of dynamics the policy has seen.
+
+\paragraph{Combined perturbations.}
+One-factor-at-a-time sweeps understate the difficulty of a real system, where several parameters
+are wrong at once. Table~\ref{tab:robustfull} evaluates all \robFullNConfigs{} combinations of the
+perturbations. Differences widen considerably: SAC without DR succeeds in \robFullSacMean{} of
+configurations on average (\robFullSacBelow{} configurations below 50\,\%), SAC+DR in
+\robFullSacDrMean{}, and DR + penalty in \robFullSacDrVpMean{} with no configuration below 50\,\%
+(worst case \robFullSacDrVpWorst{}, a short, light pendulum with delay). Energy+LQR remains at
+\robFullLqrMean{}. \todo{rerun the full-factorial sweep including SAC + penalty without DR}
+
+\begin{table}[t]
+\centering
+\caption{Combined perturbations: success over all \robFullNConfigs{} combinations of pendulum
+mass, length and friction ($\times\{0.7,1,1.3\}$) and delay ($\{0,10,20\}$\,ms); per method the
+mean and worst configuration (averaged over seeds), the number of configurations below 50\,\%
+success, and the mean over configurations with a length error.}
+\label{tab:robustfull}
+\small
+\input{tables/robustness_full}
+\end{table}
 
 \paragraph{PILCO.}
 On upright stabilization, PILCO reached \resPilcoStabFinal{} success after \resPilcoStabSec{}\,s of

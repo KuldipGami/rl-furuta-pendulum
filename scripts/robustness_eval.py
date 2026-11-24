@@ -56,11 +56,12 @@ from furuta.sim.params import FurutaParams  # noqa: E402
 torch.set_num_threads(1)
 
 # method -> SAC results tag (None = not a SAC method)
-SAC_TAGS = {"sac": "furuta", "sac_dr": "furuta_dr", "sac_dr_vp01": "furuta_dr_vp01"}
-METHODS = ("lqr", "sac", "sac_dr", "sac_dr_vp01", "pilco")
+SAC_TAGS = {"sac": "furuta", "sac_vp01": "furuta_vp01_nodr", "sac_dr": "furuta_dr", "sac_dr_vp01": "furuta_dr_vp01"}
+METHODS = ("lqr", "sac", "sac_vp01", "sac_dr", "sac_dr_vp01", "pilco")
 LABELS = {
     "lqr": "Energy + LQR",
     "sac": "SAC (no DR)",
+    "sac_vp01": "SAC + vel. pen. (no DR)",
     "sac_dr": "SAC + DR",
     "sac_dr_vp01": "SAC + DR + vel. pen.",
     "pilco": "PILCO",
@@ -68,11 +69,12 @@ LABELS = {
 COLORS = {
     "lqr": "#333333",
     "sac": "#1f77b4",
+    "sac_vp01": "#9467bd",
     "sac_dr": "#ff7f0e",
     "sac_dr_vp01": "#2ca02c",
     "pilco": "#d62728",
 }
-MARKERS = {"lqr": "s", "sac": "o", "sac_dr": "^", "sac_dr_vp01": "v", "pilco": "D"}
+MARKERS = {"lqr": "s", "sac": "o", "sac_vp01": "P", "sac_dr": "^", "sac_dr_vp01": "v", "pilco": "D"}
 DEFAULT_PILCO_GLOB = "pilco/swingup/seed*/policy.pt"
 
 FACTORS = ("mass", "length", "friction", "delay")

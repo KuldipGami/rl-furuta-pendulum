@@ -65,9 +65,9 @@ def registry() -> list[Group]:
         Group(
             "Robustness: full factorial (81 configs)",
             "All combinations of mass/length/friction ±30 % and 0–20 ms delay, every SAC seed + LQR.",
-            [Job("robust_full", "lqr + sac + sac_dr + sac_dr_vp01",
-                 ["scripts/robustness_eval.py", "--full-factorial", "--methods", "lqr", "sac", "sac_dr",
-                  "sac_dr_vp01", "--workers", "8", "--out", "results/robustness_full"],
+            [Job("robust_full", "lqr, sac, sac_vp01, sac_dr, sac_dr_vp01",
+                 ["scripts/robustness_eval.py", "--full-factorial", "--methods", "lqr", "sac", "sac_vp01",
+                  "sac_dr", "sac_dr_vp01", "--workers", "8", "--out", "results/robustness_full"],
                  "robustness", ROOT / "results" / "robustness_full")],
         ),
         Group(

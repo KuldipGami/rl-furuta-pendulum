@@ -6,12 +6,16 @@ Method & Budget & $n$ & Succ.\ (final) & Succ.\ (best) & TTB [s] & $\geq$90\,\% 
 Energy + LQR & --- & det. & 1.00 & 1.00 & 3.17 & n/a & n/a & n/a \\
 \midrule
 SAC (no DR) & 300k steps & 5 & 0.80 $\pm$ 0.40 & 0.80 $\pm$ 0.40 & 1.06 $\pm$ 0.03 & 4/5 & 237.5k $\pm$ 32.9k & 4750 $\pm$ 658 \\
+SAC + vel. pen. (no DR) & 300k steps & 5 & 1.00 $\pm$ 0.00 & 1.00 $\pm$ 0.00 & 1.07 $\pm$ 0.05 & 5/5 & 168.0k $\pm$ 23.8k & 3360 $\pm$ 476 \\
 SAC + DR & 1M steps & 5 & 0.80 $\pm$ 0.40 & 0.94 $\pm$ 0.12 & 1.26 $\pm$ 0.31 & 4/5 & 547.5k $\pm$ 150.2k & 10950 $\pm$ 3005 \\
 SAC + DR + vel. pen. & 1M steps & 5 & 1.00 $\pm$ 0.00 & 1.00 $\pm$ 0.00 & 1.27 $\pm$ 0.28 & 5/5 & 362.0k $\pm$ 103.0k & 7240 $\pm$ 2061 \\
 \midrule
 PILCO (swing-up) & 25 it. & 1 & 0.00 & 0.00 & --- & 0/1 & --- & --- \\
 PILCO (stabilize only) & 6 it. & 5 & 1.00 $\pm$ 0.00 & 1.00 $\pm$ 0.00 & 0.00 $\pm$ 0.00 & 5/5 & 117 $\pm$ 14 & 11.7 $\pm$ 1.4 \\
 \midrule
+SAC (no DR), 1M steps & --- & 0 (+5 running) & --- & --- & --- & --- & --- & --- \\
+SAC + DR + vel. pen. 0.005 & --- & 0 (+5 running) & --- & --- & --- & --- & --- & --- \\
+SAC + DR + vel. pen. 0.02 & --- & 0 (+5 running) & --- & --- & --- & --- & --- & --- \\
 SAC + vel. pen. 0.01 (pilot) & 240k steps & 1 (stopped) & 1.00 & 1.00 & 1.11 & 1/1 & 160.0k & 3200 \\
 SAC + vel. pen. 0.03 (pilot) & 240k steps & 1 (stopped) & 0.00 & 0.00 & --- & 0/1 & --- & --- \\
 \bottomrule

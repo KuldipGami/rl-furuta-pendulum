@@ -1,0 +1,5 @@
+method,label,stem,n_configs,n_seeds,mean,worst,n_below_half,mean_length_off
+lqr,Energy + LQR,Lqr,81,1,0.9938271604938271,0.8,0,0.9907407407407407
+sac,SAC (no DR),Sac,81,5,0.2551851851851852,0.0,54,0.002777777777777778
+sac_dr,SAC + DR,SacDr,81,5,0.4574074074074074,0.13,47,0.2898148148148148
+sac_dr_vp01,SAC + DR + v.p.,SacDrVp,81,5,0.851111111111111,0.55,0,0.7766666666666667

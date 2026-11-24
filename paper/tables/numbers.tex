@@ -25,6 +25,18 @@
 \newcommand{\resSacStab}{0.84 $\pm$ 0.10}
 \newcommand{\resSacTotalSec}{6000 $\pm$ 0}
 \newcommand{\resSacBudget}{300k steps}
+\newcommand{\resSacVpNSeeds}{5}
+\newcommand{\resSacVpNRunning}{0}
+\newcommand{\resSacVpReached}{5/5}
+\newcommand{\resSacVpFinal}{1.00 $\pm$ 0.00}
+\newcommand{\resSacVpBest}{1.00 $\pm$ 0.00}
+\newcommand{\resSacVpTTB}{1.07 $\pm$ 0.05}
+\newcommand{\resSacVpBestTTB}{2.51 $\pm$ 1.11}
+\newcommand{\resSacVpSteps}{168.0k $\pm$ 23.8k}
+\newcommand{\resSacVpSec}{3360 $\pm$ 476}
+\newcommand{\resSacVpStab}{0.91 $\pm$ 0.07}
+\newcommand{\resSacVpTotalSec}{6000 $\pm$ 0}
+\newcommand{\resSacVpBudget}{300k steps}
 \newcommand{\resSacDrNSeeds}{5}
 \newcommand{\resSacDrNRunning}{0}
 \newcommand{\resSacDrReached}{4/5}
@@ -73,6 +85,42 @@
 \newcommand{\resPilcoStabStab}{1.00 $\pm$ 0.00}
 \newcommand{\resPilcoStabTotalSec}{12.3 $\pm$ 2.0}
 \newcommand{\resPilcoStabBudget}{6 it.}
+\newcommand{\resSacOneMNSeeds}{0}
+\newcommand{\resSacOneMNRunning}{5}
+\newcommand{\resSacOneMReached}{---}
+\newcommand{\resSacOneMFinal}{---}
+\newcommand{\resSacOneMBest}{---}
+\newcommand{\resSacOneMTTB}{---}
+\newcommand{\resSacOneMBestTTB}{---}
+\newcommand{\resSacOneMSteps}{---}
+\newcommand{\resSacOneMSec}{---}
+\newcommand{\resSacOneMStab}{---}
+\newcommand{\resSacOneMTotalSec}{---}
+\newcommand{\resSacOneMBudget}{---}
+\newcommand{\resSacDrVpLowNSeeds}{0}
+\newcommand{\resSacDrVpLowNRunning}{5}
+\newcommand{\resSacDrVpLowReached}{---}
+\newcommand{\resSacDrVpLowFinal}{---}
+\newcommand{\resSacDrVpLowBest}{---}
+\newcommand{\resSacDrVpLowTTB}{---}
+\newcommand{\resSacDrVpLowBestTTB}{---}
+\newcommand{\resSacDrVpLowSteps}{---}
+\newcommand{\resSacDrVpLowSec}{---}
+\newcommand{\resSacDrVpLowStab}{---}
+\newcommand{\resSacDrVpLowTotalSec}{---}
+\newcommand{\resSacDrVpLowBudget}{---}
+\newcommand{\resSacDrVpHighNSeeds}{0}
+\newcommand{\resSacDrVpHighNRunning}{5}
+\newcommand{\resSacDrVpHighReached}{---}
+\newcommand{\resSacDrVpHighFinal}{---}
+\newcommand{\resSacDrVpHighBest}{---}
+\newcommand{\resSacDrVpHighTTB}{---}
+\newcommand{\resSacDrVpHighBestTTB}{---}
+\newcommand{\resSacDrVpHighSteps}{---}
+\newcommand{\resSacDrVpHighSec}{---}
+\newcommand{\resSacDrVpHighStab}{---}
+\newcommand{\resSacDrVpHighTotalSec}{---}
+\newcommand{\resSacDrVpHighBudget}{---}
 \newcommand{\resSacVpPilotNSeeds}{1}
 \newcommand{\resSacVpPilotNRunning}{0}
 \newcommand{\resSacVpPilotReached}{1/1}
@@ -121,6 +169,18 @@
 \newcommand{\robSacAvg}{0.58}
 \newcommand{\robSacMin}{0.00}
 \newcommand{\robSacN}{5}
+\newcommand{\robSacVpNominal}{1.00 $\pm$ 0.00}
+\newcommand{\robSacVpMassLow}{1.00 $\pm$ 0.00}
+\newcommand{\robSacVpMassHigh}{1.00 $\pm$ 0.00}
+\newcommand{\robSacVpLengthLow}{0.00 $\pm$ 0.00}
+\newcommand{\robSacVpLengthHigh}{0.00 $\pm$ 0.00}
+\newcommand{\robSacVpFrictionLow}{1.00 $\pm$ 0.00}
+\newcommand{\robSacVpFrictionHigh}{1.00 $\pm$ 0.00}
+\newcommand{\robSacVpDelayTen}{1.00 $\pm$ 0.00}
+\newcommand{\robSacVpDelayTwenty}{1.00 $\pm$ 0.00}
+\newcommand{\robSacVpAvg}{0.75}
+\newcommand{\robSacVpMin}{0.00}
+\newcommand{\robSacVpN}{5}
 \newcommand{\robSacDrNominal}{0.97 $\pm$ 0.06}
 \newcommand{\robSacDrMassLow}{0.93 $\pm$ 0.14}
 \newcommand{\robSacDrMassHigh}{0.84 $\pm$ 0.32}
@@ -157,3 +217,21 @@
 \newcommand{\robPilcoAvg}{---}
 \newcommand{\robPilcoMin}{---}
 \newcommand{\robPilcoN}{0}
+% combined-perturbation sweep (robustness_full/summary.csv)
+\newcommand{\robFullLqrMean}{0.99}
+\newcommand{\robFullLqrWorst}{0.80}
+\newcommand{\robFullLqrBelow}{0}
+\newcommand{\robFullLqrLenOff}{0.99}
+\newcommand{\robFullSacMean}{0.26}
+\newcommand{\robFullSacWorst}{0.00}
+\newcommand{\robFullSacBelow}{54}
+\newcommand{\robFullSacLenOff}{0.00}
+\newcommand{\robFullSacDrMean}{0.46}
+\newcommand{\robFullSacDrWorst}{0.13}
+\newcommand{\robFullSacDrBelow}{47}
+\newcommand{\robFullSacDrLenOff}{0.29}
+\newcommand{\robFullSacDrVpMean}{0.85}
+\newcommand{\robFullSacDrVpWorst}{0.55}
+\newcommand{\robFullSacDrVpBelow}{0}
+\newcommand{\robFullSacDrVpLenOff}{0.78}
+\newcommand{\robFullNConfigs}{81}

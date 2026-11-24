@@ -61,27 +61,32 @@ DASH = "—"
 # (method key, results subdir, label, macro stem, group)
 SAC_METHODS = [
     ("sac", "furuta", "SAC (no DR)", "Sac", "main"),
+    ("sac_vp01", "furuta_vp01_nodr", "SAC + vel. pen. (no DR)", "SacVp", "main"),
     ("sac_dr", "furuta_dr", "SAC + DR", "SacDr", "main"),
     ("sac_dr_vp01", "furuta_dr_vp01", "SAC + DR + vel. pen.", "SacDrVp", "main"),
-    ("sac_vp01", "furuta_vp01", "SAC + vel. pen. 0.01 (pilot)", "SacVpPilot", "pilot"),
-    ("sac_vp03", "furuta_vp03", "SAC + vel. pen. 0.03 (pilot)", "SacVpThreePilot", "pilot"),
+    ("sac_1m", "furuta_1m", "SAC (no DR), 1M steps", "SacOneM", "extra"),
+    ("sac_dr_vp005", "furuta_dr_vp005", "SAC + DR + vel. pen. 0.005", "SacDrVpLow", "extra"),
+    ("sac_dr_vp02", "furuta_dr_vp02", "SAC + DR + vel. pen. 0.02", "SacDrVpHigh", "extra"),
+    ("sac_vp01_pilot", "furuta_vp01", "SAC + vel. pen. 0.01 (pilot)", "SacVpPilot", "pilot"),
+    ("sac_vp03_pilot", "furuta_vp03", "SAC + vel. pen. 0.03 (pilot)", "SacVpThreePilot", "pilot"),
 ]
 PILCO_METHODS = [
     ("pilco_swingup", "swingup", "PILCO (swing-up)", "PilcoSwing", "main"),
     ("pilco_stabilize", "stabilize", "PILCO (stabilize only)", "PilcoStab", "main"),
 ]
 LQR = ("lqr", "Energy + LQR", "Lqr")
-METHOD_ORDER = ["lqr", "sac", "sac_dr", "sac_dr_vp01", "pilco_swingup", "pilco_stabilize",
-                "sac_vp01", "sac_vp03"]
+METHOD_ORDER = ["lqr", "sac", "sac_vp01", "sac_dr", "sac_dr_vp01", "pilco_swingup", "pilco_stabilize",
+                "sac_1m", "sac_dr_vp005", "sac_dr_vp02", "sac_vp01_pilot", "sac_vp03_pilot"]
 # robustness_eval.py method names -> label / macro stem
 ROB_METHODS = {
     "lqr": ("Energy + LQR", "Lqr"),
     "sac": ("SAC (no DR)", "Sac"),
+    "sac_vp01": ("SAC + v.p. (no DR)", "SacVp"),
     "sac_dr": ("SAC + DR", "SacDr"),
     "sac_dr_vp01": ("SAC + DR + v.p.", "SacDrVp"),
     "pilco": ("PILCO", "Pilco"),
 }
-ROB_ORDER = ["lqr", "sac", "sac_dr", "sac_dr_vp01", "pilco"]
+ROB_ORDER = ["lqr", "sac", "sac_vp01", "sac_dr", "sac_dr_vp01", "pilco"]
 # one-factor-at-a-time configs: (sweep, key, value) -> (tex label, md label, macro suffix)
 ROB_CONFIGS = [
     ("nominal", None, None, "nominal", "nominal", "Nominal"),
@@ -548,12 +553,43 @@ def write_csv(path: Path, rows: list[dict]) -> None:
 
 
 # --------------------------------------------------------------------------- main
+def robustness_full_table(results_root: Path):
+    """Combined-perturbation sweep (robustness_eval.py --full-factorial) summarized per method."""
+    f = results_root / "robustness_full" / "summary.csv"
+    if not f.exists():
+        return None
+    rows = list(csv.DictReader(open(f)))
+    out = []
+    for m in ROB_ORDER + sorted({r["method"] for r in rows} - set(ROB_ORDER)):
+        rs = [r for r in rows if r["method"] == m]
+        if not rs:
+            continue
+        sr = [float(r["success_rate_mean"]) for r in rs]
+        off = [float(r["success_rate_mean"]) for r in rs if float(r["length_scale"]) != 1.0]
+        out.append({"method": m, "label": ROB_METHODS.get(m, (m, m))[0], "stem": ROB_METHODS.get(m, (m, m))[1],
+                    "n_configs": len(rs), "n_seeds": int(rs[0]["n_seeds"]), "mean": sum(sr) / len(sr),
+                    "worst": min(sr), "n_below_half": sum(x < 0.5 for x in sr),
+                    "mean_length_off": sum(off) / len(off) if off else float("nan")})
+    head_md = ["Method", "Seeds", "Mean success", "Worst config", "Configs < 0.5", "Mean (length ≠ 1)"]
+    head_tex = ["Method", "Seeds", "Mean", "Worst", "Configs $<0.5$", r"Mean (length $\neq 1$)"]
+    cells = [[r["label"], str(r["n_seeds"]), f"{r['mean']:.2f}", f"{r['worst']:.2f}",
+              f"{r['n_below_half']}/{r['n_configs']}", f"{r['mean_length_off']:.2f}"] for r in out]
+    macros = [f"\\newcommand{{\\robFull{r['stem']}{k}}}{{{v}}}" for r in out for k, v in (
+        ("Mean", f"{r['mean']:.2f}"), ("Worst", f"{r['worst']:.2f}"), ("Below", str(r["n_below_half"])),
+        ("LenOff", f"{r['mean_length_off']:.2f}"))]
+    macros.append(f"\\newcommand{{\\robFullNConfigs}}{{{out[0]['n_configs'] if out else 0}}}")
+    return {"rows": out, "md": markdown_table(head_md, cells),
+            "tex": tex_tabular(head_tex, cells, "lccccc"),
+            "macros": "\n".join(macros) + "\n"}
+
+
 def build(results_root: Path, paper_dir: Path, csv_dir: Path, threshold: float = 0.9,
           verbose: bool = True) -> dict:
     main, per_seed, rob = collect(results_root, threshold)
     md_rows = [main_cells(r, tex=False) for r in main]
     tex_rows = [main_cells(r, tex=True) for r in main]
-    pilot_idx = [i for i, r in enumerate(main) if r["method"] in ("sac_vp01", "sac_vp03")]
+    pilot_idx = [i for i, r in enumerate(main) if r["method"] in
+                 ("sac_1m", "sac_dr_vp005", "sac_dr_vp02", "sac_vp01_pilot", "sac_vp03_pilot")]
     pilco_idx = [i for i, r in enumerate(main) if r["kind"] == "pilco"]
     rules = {1}
     if pilco_idx:
@@ -569,6 +605,11 @@ def build(results_root: Path, paper_dir: Path, csv_dir: Path, threshold: float =
     tdir.mkdir(parents=True, exist_ok=True)
     (tdir / "main_results.tex").write_text(main_tex)
     (tdir / "robustness.tex").write_text(rob_tex)
+    full = robustness_full_table(results_root)
+    if full:
+        (tdir / "robustness_full.tex").write_text(full["tex"])
+        macros += "% combined-perturbation sweep (robustness_full/summary.csv)\n" + full["macros"]
+        write_csv(csv_dir / "robustness_full.csv", full["rows"])
     (tdir / "numbers.tex").write_text(macros)
     write_csv(csv_dir / "main_results.csv", main)
     write_csv(csv_dir / "per_seed.csv", per_seed)
@@ -579,7 +620,10 @@ def build(results_root: Path, paper_dir: Path, csv_dir: Path, threshold: float =
         print(main_md)
         print("\n## Robustness: success rate (mean ± std over seeds)\n")
         print(rob_md)
-        print(f"\nwrote {tdir}/{{main_results,robustness,numbers}}.tex and {csv_dir}/*.csv")
+        if full:
+            print("\n## Combined perturbations (full factorial)\n")
+            print(full["md"])
+        print(f"\nwrote {tdir}/{{main_results,robustness,robustness_full,numbers}}.tex and {csv_dir}/*.csv")
     return {"main": main, "per_seed": per_seed, "robustness": rob_long, "main_md": main_md, "rob_md": rob_md}
 
 

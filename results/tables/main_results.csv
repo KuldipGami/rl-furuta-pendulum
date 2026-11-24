@@ -1,9 +1,13 @@
 method,label,kind,n_seeds,n_running,n_stopped,n_reached,seeds,budget,final_success_mean,final_success_std,final_success_n,best_success_mean,best_success_std,best_success_n,final_ttb_mean,final_ttb_std,final_ttb_n,best_ttb_mean,best_ttb_std,best_ttb_n,steps_to_thr_mean,steps_to_thr_std,steps_to_thr_n,seconds_to_thr_mean,seconds_to_thr_std,seconds_to_thr_n,stability_after_thr_mean,stability_after_thr_std,stability_after_thr_n,total_seconds_mean,total_seconds_std,total_seconds_n,n_episodes
 lqr,Energy + LQR,lqr,1,0,0,0,,nan,1.0,0.0,1,1.0,0.0,1,3.1689999999999996,0.0,1,3.1689999999999996,0.0,1,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,20
 sac,SAC (no DR),sac,5,0,0,4,0 1 2 3 4,300000.0,0.8,0.4000000000000001,5,0.8,0.4000000000000001,5,1.06375,0.029869507863371343,4,1.86475,0.8095388733717483,4,237500.0,32882.36609491477,4,4750.0,657.6473218982952,4,0.8352913533834586,0.09794256636500434,4,6000.0,0.0,5,
+sac_vp01,SAC + vel. pen. (no DR),sac,5,0,0,5,0 1 2 3 4,300000.0,1.0,0.0,5,1.0,0.0,5,1.0690000000000002,0.04666047577982907,5,2.5135999999999994,1.1111105435554103,5,168000.0,23790.75450674064,5,3360.0,475.81509013481275,5,0.911466275659824,0.07116310839684756,5,6000.0,0.0,5,
 sac_dr,SAC + DR,sac,5,0,0,4,0 1 2 3 4,1000000.0,0.8,0.4,5,0.9400000000000001,0.12000000000000002,5,1.2552500000000002,0.30947889669571976,4,1.8685142857142858,1.1101284742712239,5,547500.0,150228.99187573616,4,10950.0,3004.5798375147233,4,0.9344746409201978,0.05964192180582893,4,20000.0,0.0,5,
 sac_dr_vp01,SAC + DR + vel. pen.,sac,5,0,0,5,0 1 2 3 4,1000000.0,1.0,0.0,5,1.0,0.0,5,1.2698,0.27507337203008214,5,2.8289999999999997,1.1449885588948039,5,362000.0,103033.97497913006,5,7240.0,2060.6794995826012,5,0.9702304738591907,0.02337842906476712,5,20000.0,0.0,5,
 pilco_swingup,PILCO (swing-up),pilco,1,0,0,0,0,25.0,0.0,0.0,1,0.0,0.0,1,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,126.7,0.0,1,
 pilco_stabilize,PILCO (stabilize only),pilco,5,0,0,5,0 1 2 3 4,6.0,1.0,0.0,5,1.0,0.0,5,0.0,0.0,5,0.0,0.0,5,117.4,14.022838514366482,5,11.74,1.4022838514366485,5,1.0,0.0,5,12.34,2.048999755978512,5,
-sac_vp01,SAC + vel. pen. 0.01 (pilot),sac,1,0,1,1,0,240000.0,1.0,0.0,1,1.0,0.0,1,1.1090000000000004,0.0,1,2.122,0.0,1,160000.0,0.0,1,3200.0,0.0,1,1.0,0.0,1,4800.0,0.0,1,
-sac_vp03,SAC + vel. pen. 0.03 (pilot),sac,1,0,1,0,0,240000.0,0.0,0.0,1,0.0,0.0,1,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,4800.0,0.0,1,
+sac_1m,"SAC (no DR), 1M steps",sac,0,5,0,0,,nan,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,
+sac_dr_vp005,SAC + DR + vel. pen. 0.005,sac,0,5,0,0,,nan,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,
+sac_dr_vp02,SAC + DR + vel. pen. 0.02,sac,0,5,0,0,,nan,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,
+sac_vp01_pilot,SAC + vel. pen. 0.01 (pilot),sac,1,0,1,1,0,240000.0,1.0,0.0,1,1.0,0.0,1,1.1090000000000004,0.0,1,2.122,0.0,1,160000.0,0.0,1,3200.0,0.0,1,1.0,0.0,1,4800.0,0.0,1,
+sac_vp03_pilot,SAC + vel. pen. 0.03 (pilot),sac,1,0,1,0,0,240000.0,0.0,0.0,1,0.0,0.0,1,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,nan,nan,0,4800.0,0.0,1,
