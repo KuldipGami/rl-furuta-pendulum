@@ -101,9 +101,9 @@ def test_pilco_stub_loader(tmp_path):
     root = tmp_path / "results"
     kw = {"n_basis": 4, "umax": 1.0, "seed": 1}
     for d in ("seed0", "seed0_old"):
-        (root / "pilco" / "swingup" / d).mkdir(parents=True)
+        (root / "pilco" / "swingup_r3" / d).mkdir(parents=True)
         torch.save({"policy_state": RBFPolicy(**kw).state_dict(), "policy_kwargs": kw},
-                   root / "pilco" / "swingup" / d / "policy.pt")
+                   root / "pilco" / "swingup_r3" / d / "policy.pt")
     found = re_mod.discover_pilco(root)
     assert [(s, p.parent.name) for s, p in found] == [(0, "seed0")]
     ctrl = re_mod.load_pilco(found[0][1])

@@ -255,6 +255,8 @@ class JobManager:
                "metrics": {k: _num(last.get(c)) for k, c in metrics}}
         if job.total:
             out["pct"] = min(100.0, 100.0 * done / job.total)
+            if status == "finished" and done < job.total:  # e.g. PILCO --stop-at-success
+                out["pct"], out["early"] = 100.0, True
             wall = _num(last.get("wall_s"))
             if status == "running" and wall and done > 0 and done < job.total:
                 out["eta_s"] = wall / done * (job.total - done)

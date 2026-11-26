@@ -142,7 +142,7 @@ def test_pilco_seconds_and_steps(tmp_path):
     # stopped at success after 2 iterations; interaction_s is used directly
     pilco_run(root, "stabilize", 0, [(6.0, 0.0, math.nan), (9.0, 1.0, 0.0)], iters=8, stop=1.0)
     pilco_run(root, "stabilize", 1, [(4.0, 0.5, 0.0), (8.0, 0.95, 0.0), (12.0, 1.0, 0.0)], iters=3)
-    pilco_run(root, "swingup", 0, [(7.3, 0.0, math.nan)], iters=1)
+    pilco_run(root, "swingup_r3", 0, [(7.3, 0.0, math.nan)], iters=1)
     res = build(tmp_path)
     r = row(res, "pilco_stabilize")
     assert r["n_seeds"] == 2 and r["n_reached"] == 2

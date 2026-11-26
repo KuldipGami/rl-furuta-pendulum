@@ -1,0 +1,20 @@
+{
+  "_about": "The real pendulum in Hardware/ (ESP32 + DRV8825 + NEMA 17 + 600 PPR encoder). Load with --params configs/hardware.json.",
+  "_status": "ESTIMATES until measured: replace the pendulum parts / friction with sysid results. The firmware's 'c' calibration prints a = m g l / J (from the swing period); check FurutaParams.from_json('configs/hardware.json').a_gravity against it.",
+  "r_arm": 0.0505,
+  "_r_arm": "motor axis -> stick, from the 3D parts (ARM_RADIUS in the firmware)",
+  "pendulum": [
+    {"rod": [0.010, 0.096]},
+    {"point": [0.0045, 0.090]}
+  ],
+  "_pendulum": "3D-printed stick ~10 g, ~96 mm below the pivot (modelled as a uniform rod); 9 M3 nuts + hot glue (~4.5 g) near its bottom end",
+  "b_p": 2.0e-5,
+  "c_p": 3.0e-4,
+  "_friction": "GUESSES (encoder bearing). Measure with scripts/sysid.py free-swing decay.",
+  "a_max": 200.0,
+  "_a_max": "policy action scale [rad/s^2]; the user's firmware swings up with up to 225 and balances with up to 400",
+  "omega_max": 25.0,
+  "_omega_max": "V_MAX in the firmware",
+  "delay": 0.005,
+  "_delay": "USB round trip + observer lag, rough"
+}

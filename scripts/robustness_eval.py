@@ -14,7 +14,7 @@ Methods (checkpoint sources, relative to --results-root, default results/):
     sac           sac/furuta/seed<N>/<best|final>.pt          (no domain randomization)
     sac_dr        sac/furuta_dr/seed<N>/<best|final>.pt       (domain randomization)
     sac_dr_vp01   sac/furuta_dr_vp01/seed<N>/<best|final>.pt  (DR + upright velocity penalty 0.01)
-    pilco         --pilco-glob (default pilco/swingup/seed*/policy.pt), see load_pilco()
+    pilco         --pilco-glob (default pilco/swingup_r3/seed*/policy.pt), see load_pilco()
 
 Only directories named exactly ``seed<N>`` count; archived runs such as
 ``seed0_300k`` are ignored. Seeds without the requested checkpoint are
@@ -75,7 +75,7 @@ COLORS = {
     "pilco": "#d62728",
 }
 MARKERS = {"lqr": "s", "sac": "o", "sac_vp01": "P", "sac_dr": "^", "sac_dr_vp01": "v", "pilco": "D"}
-DEFAULT_PILCO_GLOB = "pilco/swingup/seed*/policy.pt"
+DEFAULT_PILCO_GLOB = "pilco/swingup_r3/seed*/policy.pt"  # the swing-up run that succeeded
 
 FACTORS = ("mass", "length", "friction", "delay")
 FACTOR_KEYS = {"mass": "mass_scale", "length": "length_scale", "friction": "friction_scale", "delay": "delay"}

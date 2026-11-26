@@ -1,0 +1,17 @@
+factor,value,success_rate,violation_rate,ttb_mean,mean_length
+nominal,,1.0,0.0,2.76,500.0
+length_scale,0.99,0.65,0.35,2.761538461538462,481.1
+length_scale,0.98,0.0,0.75,nan,298.2
+length_scale,0.95,0.0,0.55,nan,394.6
+length_scale,1.02,0.05,0.95,2.7800000000000002,280.75
+length_scale,1.05,0.05,0.65,2.86,352.0
+mass_scale,0.98,1.0,0.0,2.76,500.0
+mass_scale,0.95,0.95,0.05,2.76,496.9
+mass_scale,0.9,0.9,0.1,2.76,494.0
+mass_scale,1.05,1.0,0.0,2.758,500.0
+mass_scale,1.1,0.65,0.35,2.7600000000000002,443.85
+friction_scale,0.95,1.0,0.0,2.758,500.0
+friction_scale,0.9,0.4,0.6,2.7600000000000002,403.75
+friction_scale,1.1,0.95,0.05,2.76,496.5
+delay,0.002,0.0,0.95,nan,236.15
+delay,0.005,0.0,0.75,nan,319.05

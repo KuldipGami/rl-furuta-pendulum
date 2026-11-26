@@ -32,6 +32,7 @@ import json
 import math
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import gymnasium as gym
@@ -42,9 +43,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from furuta.eval import evaluate  # noqa: E402
-from furuta.sim.params import FurutaParams  # noqa: E402
+from furuta.sim.params import FurutaParams, load_params  # noqa: E402
 
-METHODS = ("lqr", "sac", "sac_dr", "sac_dr_vp01", "pilco")
+METHODS = ("firmware", "lqr", "sac", "sac_vp01", "sac_dr", "sac_dr_vp01", "pilco")
+NEEDS_KICK = {"lqr", "pilco"}  # policies that do nothing at a perfectly still hanging start
 
 
 def _robustness_module():
@@ -114,19 +116,25 @@ class TimingRecorder(gym.Wrapper):
 
 
 def make_env(args, params: FurutaParams):
-    from furuta.hardware import FirmwareConfig, HardwareFurutaEnv, SerialTransport, SimTransport
+    from furuta.hardware import (FirmwareConfig, HardwareFurutaEnv, ResetConfig, SerialTransport,
+                                 SimTransport)
 
     if args.sim:
         true = params.perturbed(mass_scale=args.sim_mass_scale, length_scale=args.sim_length_scale,
                                 friction_scale=args.sim_friction_scale, delay=args.sim_delay)
-        fw = FirmwareConfig(a_max=params.a_max, omega_max=params.omega_max,
-                            encoder_cpr=args.sim_cpr or None)
+        # the firmware observer uses the compiled PEND_A: the nominal model's a, not the
+        # perturbed truth (on the real build, PEND_A comes from the `c` calibration)
+        fw = FirmwareConfig.esp32(encoder_cpr=args.sim_cpr or None,
+                                  obs_a=args.pend_a if args.pend_a else params.a_gravity)
         transport = SimTransport(true, firmware=fw)
     else:
         if not args.port:
             raise SystemExit("--port is required for hardware trials (or pass --sim)")
         transport = SerialTransport(args.port, args.baud)
-    return HardwareFurutaEnv(transport, params=params, max_episode_steps=args.max_steps)
+    # re-zero the encoder at every settled hanging start, so a slipped stick or a boot
+    # with the pendulum not hanging cannot shift alpha
+    return HardwareFurutaEnv(transport, params=params, max_episode_steps=args.max_steps,
+                             reset_config=ResetConfig(rezero_encoder=True))
 
 
 def _stat(x, fn):
@@ -198,7 +206,11 @@ def parse_args(argv=None):
     ap.add_argument("--port", default=None)
     ap.add_argument("--baud", type=int, default=921600)
     ap.add_argument("--out", type=Path, default=None)
-    ap.add_argument("--kick-steps", type=int, default=3,
+    ap.add_argument("--params", type=Path, default=None,
+                    help="model JSON (default: params.json next to --checkpoint, else configs/hardware.json)")
+    ap.add_argument("--pend-a", type=float, default=None,
+                    help="firmware method: m g l / J from the firmware's 'c' calibration (default: model)")
+    ap.add_argument("--kick-steps", type=int, default=None,
                     help="arm pulse at start if the pendulum is still (0 = off); see StartKick")
     ap.add_argument("--kick-accel", type=float, default=0.3, help="normalized pulse amplitude")
     ap.add_argument("--pause", action="store_true", help="wait for Enter before each trial")
@@ -211,14 +223,38 @@ def parse_args(argv=None):
     return ap.parse_args(argv)
 
 
+def resolve_params(args) -> FurutaParams:
+    """The model the policy was trained on: --params, else the checkpoint's params.json."""
+    if args.params is None and args.checkpoint:
+        cand = Path(args.checkpoint).parent / "params.json"
+        if cand.exists():
+            args.params = cand
+    if args.params is None:
+        args.params = ROOT / "configs" / "hardware.json"
+    path = Path(args.params)
+    raw = json.loads(path.read_text())
+    if "pendulum" in raw or any(k.startswith("_") for k in raw):
+        return FurutaParams.from_json(path)
+    return FurutaParams(**raw)  # params.json written by train_sac.py (plain field dump)
+
+
 def main(argv=None) -> dict:
     args = parse_args(argv)
-    if args.method != "lqr" and not args.checkpoint:
+    if args.method not in ("lqr", "firmware") and not args.checkpoint:
         raise SystemExit(f"--checkpoint is required for method {args.method!r}")
-    params = FurutaParams()  # nominal (replace with identified hardware params once measured)
-    policy = _robustness_module().load_policy(args.method, args.checkpoint, params)
-    if args.kick_steps > 0:
-        policy = StartKick(policy, args.kick_accel, args.kick_steps)
+    params = resolve_params(args)
+    print(f"model: {args.params} (a = m g l / J = {params.a_gravity:.1f} 1/s^2, a_max {params.a_max:g})")
+    if args.method == "firmware":
+        from furuta.control.firmware_controller import FirmwareController, FirmwareControllerConfig
+
+        cfg = FirmwareControllerConfig()
+        params = replace(params, a_max=cfg.u_max)  # the firmware controller uses up to U_MAX
+        policy = FirmwareController(params, cfg, pend_a=args.pend_a)
+    else:
+        policy = _robustness_module().load_policy(args.method, args.checkpoint, params)
+    kick = args.kick_steps if args.kick_steps is not None else (3 if args.method in NEEDS_KICK else 0)
+    if kick > 0:
+        policy = StartKick(policy, args.kick_accel, kick)
     env = TimingRecorder(make_env(args, params))
     stamp = time.strftime("%Y%m%d_%H%M%S")
     out = args.out or ROOT / "results" / "hardware" / f"{args.method}_{'sim' if args.sim else 'hw'}_{stamp}"

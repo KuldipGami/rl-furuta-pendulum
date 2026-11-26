@@ -48,7 +48,7 @@ sys.path.insert(0, str(ROOT))
 from furuta.agents.sac import ReplayBuffer, SACAgent, SACConfig  # noqa: E402
 from furuta.envs import DomainRandomization, FurutaEnv  # noqa: E402
 from furuta.eval import evaluate  # noqa: E402
-from furuta.sim import FurutaParams  # noqa: E402
+from furuta.sim import load_params  # noqa: E402
 
 EVAL_SEED = 100_000  # fixed evaluation seeds, disjoint from training seeds
 
@@ -59,6 +59,10 @@ def parse_args(argv=None):
     p.add_argument("--dr", action="store_true", help="domain randomization (furuta only)")
     p.add_argument("--dr-scale", type=float, default=0.3, help="+/- fraction for mass/length/friction")
     p.add_argument("--dr-delay", type=float, default=0.02, help="max actuation delay [s]")
+    p.add_argument("--dr-friction", type=float, default=None,
+                   help="+/- fraction for friction (default: --dr-scale)")
+    p.add_argument("--params", type=Path, default=None,
+                   help="FurutaParams JSON (e.g. configs/hardware.json); default: simulation defaults")
     p.add_argument("--vel-penalty", type=float, default=0.0,
                    help="training-only upright velocity penalty (0 = proposal reward)")
     p.add_argument("--tag", default=None, help="results subfolder name (default from env/dr)")
@@ -89,11 +93,12 @@ def parse_args(argv=None):
 def make_envs(args):
     if args.env == "pendulum":
         return gym.make("Pendulum-v1"), gym.make("Pendulum-v1"), 0.05
-    params = FurutaParams()
+    params = load_params(args.params)
     env = FurutaEnv(params, upright_vel_penalty=args.vel_penalty)
     if args.dr:
         s = args.dr_scale
-        env = DomainRandomization(env, mass=s, length=s, friction=s, delay=(0.0, args.dr_delay),
+        f = s if args.dr_friction is None else args.dr_friction
+        env = DomainRandomization(env, mass=s, length=s, friction=f, delay=(0.0, args.dr_delay),
                                   base_params=params)
     return env, FurutaEnv(params), params.dt
 
@@ -161,6 +166,8 @@ def main(argv=None):
     (out / ("config_resume.json" if resuming else "config.json")).write_text(json.dumps(
         {"args": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
          "sac": asdict(cfg), "dt": dt, "tag": tag}, indent=2))
+    if args.env == "furuta":  # the exact model the policy was trained on (needed to evaluate/deploy it)
+        (out / "params.json").write_text(json.dumps(load_params(args.params).to_dict(), indent=2))
 
     mode = "a" if resuming else "w"
     prog_f = open(out / "progress.csv", mode, newline="")

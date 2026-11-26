@@ -6,6 +6,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
+\usepackage{microtype}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -18,6 +19,7 @@
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO:} #1\textbf{]}}}
 
 \input{tables/numbers}
+\input{tables/hw_numbers}
 
 \title{Sim-to-Real Reinforcement Learning for Rotary Inverted Pendulum Swing-Up}
 \author{Kuldip Gami \and Phillip Muvadi\\[2pt]
@@ -36,12 +38,16 @@ domain randomization (DR), the model-based PILCO algorithm, and a classical ener
 swing-up with LQR stabilization. Over five seeds, SAC without DR reaches $\geq$\resThreshold{}
 success in \resSacReached{} seeds after \resSacSteps{} environment steps (\resSacSec{}\,s of
 simulated interaction); SAC with DR needs \resSacDrSteps{} steps (\resSacDrReached{} seeds).
-DR makes SAC noticeably more robust to pendulum-length errors (mean success over all
-perturbations \robSacDrAvg{} vs.\ \robSacAvg{}), and an optional upright-velocity reward penalty
-removes a ``spin-through-the-top'' local optimum (\robSacDrVpAvg{} with \resSacDrVpNSeeds{}
-seeds so far). The hand-designed energy+LQR controller with an adaptive energy target, however,
-succeeds in every tested condition. PILCO learns upright stabilization from \resPilcoStabSec{}\,s
-of data but has not yet solved the full swing-up. Hardware trials are pending.
+An optional upright-velocity reward penalty removes a ``spin-through-the-top'' local optimum
+and makes every seed learn (\resSacVpSteps{} steps without DR). DR makes SAC more robust to
+pendulum-length errors, and the combination of DR and the penalty is the most robust learned
+controller (mean success over all \robFullNConfigs{} combined perturbations \robFullSacDrVpMean{}
+vs.\ \robFullSacMean{} without either). PILCO learns the full swing-up from only
+\resPilcoSwingSec{}\,s of interaction in one seed, about $40\times$ less data than the best SAC
+variant, and upright stabilization from \resPilcoStabSec{}\,s. The hand-designed energy+LQR
+controller with an adaptive energy target, however, remains the most robust method. We built
+the pendulum and retrained SAC on a model of it; through an emulator of the real sensing and
+firmware, \hwAbstract{} Physical trials are pending.
 \end{abstract}
 
 % =====================================================================
@@ -61,8 +67,8 @@ and whether domain randomization~\citep{tobin2017domain} helps. A classical ener
 with LQR stabilization~\citep{astrom2000swinging} serves as a non-learning reference.
 
 \paragraph{Contributions.}
-(1)~An open simulator and Gymnasium environment for an acceleration-commanded Furuta pendulum with
-actuator limits and delay, shared by all methods; (2)~a five-seed comparison of SAC with and
+(1)~An open simulator and Gymnasium environment for a Furuta pendulum with an
+acceleration-commanded arm, actuator limits and delay, shared by all methods; (2)~a five-seed comparison of SAC with and
 without DR, PILCO and energy+LQR under a common success metric; (3)~a robustness study over
 $\pm30\,\%$ mass, length and friction and 0--20\,ms delay; (4)~two practical observations: the
 proposal reward admits a ``spin-through-the-top'' local optimum that a small upright-velocity
@@ -103,9 +109,9 @@ J_p\,\ddot\alpha = -\,m l r \cos\alpha\, u \;+\; J_p \sin\alpha\cos\alpha\,\dot\
 \end{equation}
 with viscous and (smoothed, $\epsilon=10^{-2}$\,rad/s) Coulomb friction. The sign convention is
 that a positive arm acceleration makes an upright pendulum fall towards negative $\alpha$.
-Nominal parameters are placeholders for our desktop build (NEMA~17 motor, $r=0.15$\,m arm,
-$0.30$\,m, $0.05$\,kg rod pendulum, $l=0.15$\,m, $b_p=10^{-4}$\,N\,m\,s/rad, $c_p=0$) until the
-hardware is measured \todo{replace with measured hardware parameters}.
+The nominal parameters of the main study were fixed before our pendulum was built ($r=0.15$\,m
+arm, $0.30$\,m, $0.05$\,kg rod pendulum, $l=0.15$\,m, $b_p=10^{-4}$\,N\,m\,s/rad, $c_p=0$). The
+pendulum we built is much smaller; Section~\ref{sec:hw} retrains on a model of it.
 
 Note that for a rigid pendulum $J_p \propto m$, so dividing~\eqref{eq:eom} by $J_p$ cancels the
 mass from every term except friction: a $\pm30\,\%$ mass error is equivalent to a small change of
@@ -208,7 +214,10 @@ distance of the (unit) tip from upright and the arm-position weight $w_\theta=0.
 drifting toward the travel limit. The expected cost summed over the horizon (5\,s for swing-up,
 3\,s for stabilization) is minimized with L-BFGS through autograd. Each iteration refits the GP,
 optimizes the policy, and collects one more rollout; after every iteration the policy is
-evaluated on the 50\,Hz environment with the same harness as SAC. As the proposal anticipated,
+evaluated on the 50\,Hz environment with the same harness as SAC. \emph{Random restarts:} each
+policy optimization is run from the previous policy and from two random re-initializations, and the
+policy with the lowest predicted cost is kept. Training stops early once the evaluation success
+reaches 100\,\%. As the proposal anticipated,
 we also run the easier \emph{stabilization} task (start within $\pm0.1$ of upright).
 
 % =====================================================================
@@ -227,8 +236,9 @@ mean $\pm$ population standard deviation over five training seeds (0--4), the fi
 and the best evaluation (the checkpoint kept for deployment). Learning efficiency is averaged
 over the seeds that reached the threshold, and the count is reported. \emph{Robustness} is
 evaluated with the best checkpoint of each seed on one-factor-at-a-time perturbations (mass,
-length, friction $\times\{0.7,1.3\}$; delay 10 and 20\,ms), 20 episodes each with common random
-numbers across methods.
+length, friction $\times\{0.7,1.3\}$; delay 10 and 20\,ms) and on all 81 combinations of
+these factors, 20 episodes each with common random numbers across methods. PILCO swing-up is
+expensive (about 3\,h of compute per run on 8 CPU cores) and was run to success for one seed only.
 
 % =====================================================================
 \section{Results}\label{sec:results}
@@ -246,7 +256,7 @@ deterministic (one evaluation of 20 episodes).}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{../results/sac/learning_curves.png}
+\includegraphics[width=\linewidth]{figures/learning_curves.png}
 \caption{SAC learning curves on the nominal model (mean, shaded $\pm$ std over seeds): evaluation
 success rate (left; dashed line at 90\,\%) and evaluation return (right).}
 \label{fig:curves}
@@ -272,7 +282,22 @@ because it learns an aggressive one- or two-swing strategy, whereas the energy c
 gently with $|u|\le0.6\,a_\text{max}$ (Figure~\ref{fig:lqr}). Final success is
 \resSacFinal{} (no DR) and \resSacDrFinal{} (DR); in both cases one seed of five never learns a
 reliable swing-up within its budget (best checkpoint success \resSacBest{} and \resSacDrBest{}).
-The two finished DR + velocity-penalty seeds end at \resSacDrVpFinal{} success.
+With the velocity penalty all seeds end at \resSacVpFinal{} (no DR) and \resSacDrVpFinal{} (DR).
+
+\paragraph{Equal budgets and penalty weight.}
+Because the no-DR runs used 300k steps and the DR runs 1M, we retrained SAC without DR for 1M
+steps (5 seeds). The seed that had not learned by 300k does learn later: all \resSacOneMReached{}
+seeds reach the threshold (after \resSacOneMSteps{} steps) and end at \resSacOneMFinal{} success,
+so the 300k failure was a budget effect rather than a permanent plateau, but the penalty still
+gets there sooner (\resSacVpSteps{} steps). To test whether $\lambda=0.01$ is special, we also
+trained SAC + DR with $\lambda=0.005$ and $0.02$ (5 seeds, 1M steps each). Every seed at every
+weight reached the threshold (\resSacDrVpLowReached{} and \resSacDrVpHighReached{}), after
+\resSacDrVpLowSteps{} and \resSacDrVpHighSteps{} steps compared with \resSacDrVpSteps{} for
+$\lambda=0.01$; final success was \resSacDrVpLowFinal{} and \resSacDrVpHighFinal{}. The benefit
+is therefore not sensitive to the exact weight in this range, with $\lambda=0.01$ the fastest;
+the larger weight slows learning and makes the policies less stable between checkpoints
+(stability \resSacDrVpHighStab{} vs.\ \resSacDrVpStab{}). Recall that a single-seed pilot with
+$\lambda=0.03$ without DR never learned.
 
 \begin{table}[t]
 \centering
@@ -280,13 +305,12 @@ The two finished DR + velocity-penalty seeds end at \resSacDrVpFinal{} success.
 per seed and configuration) under one-factor-at-a-time perturbations. Last row: mean over the
 eight perturbed configurations.}
 \label{tab:robust}
-\small
-\input{tables/robustness}
+\resizebox{\linewidth}{!}{\input{tables/robustness}}
 \end{table}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{../results/robustness/robustness.png}
+\includegraphics[width=\linewidth]{figures/robustness.png}
 \caption{Success rate versus perturbation (mean, shaded $\pm$ std over seeds).}
 \label{fig:robust}
 \end{figure}
@@ -306,8 +330,22 @@ and \robSacDelayTwenty{}, and SAC+DR \robSacDrDelayTen{} and \robSacDrDelayTwent
 not make the policies delay-robust on average, whereas DR + penalty policies were unaffected
 (\robSacDrVpDelayTwenty{} at 20\,ms) and also held up best under length changes. The energy+LQR controller succeeds in every configuration
 (mean \robLqrAvg{}, worst case \robLqrMin{}), helped by its adaptive energy target, which
-explicitly compensates the length-induced energy mismatch. (PILCO is omitted: only its
-stabilization policies succeed, and those do not perform the swing-up being tested.)
+explicitly compensates the length-induced energy mismatch.
+
+\paragraph{PILCO is data-efficient but brittle.}
+The PILCO swing-up policy (one seed) succeeds in every nominal episode but averages only
+\robPilcoAvg{} over the perturbed configurations: \robPilcoLengthLow{} and \robPilcoLengthHigh{}
+under length changes, \robPilcoDelayTen{} under 10\,ms delay, and even \robPilcoMassLow{} under
+the mass change that leaves every SAC variant unaffected. A finer sweep
+(\texttt{results/robustness/pilco\_sensitivity.csv}, 20 episodes per point) shows how narrow the
+margin is: success falls to 0.65 at a 1\,\% length error and to 0.00 at 2\,\%, to 0.00 with only
+2\,ms of delay, and to 0.40 at friction $\times0.9$. In almost every failed episode the arm runs
+into its travel limit. Two plausible causes, which we have not separated: PILCO is trained on
+noiseless rollouts of a single nominal model from an almost fixed start, so nothing rewards
+tolerance to model error, and the RBF policy is only fitted along the one trajectory it has
+seen, so a small deviation leaves the region where it is accurate. PILCO's 40-fold saving in
+interaction is therefore not free: training it on randomized dynamics or perturbed models, as
+DR does for SAC, would be needed before this policy could transfer to hardware.
 
 \paragraph{What the penalty and DR each contribute.}
 Training with the velocity penalty but \emph{without} DR completes a $2\times2$ design
@@ -324,10 +362,12 @@ whereas DR acts on the range of dynamics the policy has seen.
 One-factor-at-a-time sweeps understate the difficulty of a real system, where several parameters
 are wrong at once. Table~\ref{tab:robustfull} evaluates all \robFullNConfigs{} combinations of the
 perturbations. Differences widen considerably: SAC without DR succeeds in \robFullSacMean{} of
-configurations on average (\robFullSacBelow{} configurations below 50\,\%), SAC+DR in
-\robFullSacDrMean{}, and DR + penalty in \robFullSacDrVpMean{} with no configuration below 50\,\%
-(worst case \robFullSacDrVpWorst{}, a short, light pendulum with delay). Energy+LQR remains at
-\robFullLqrMean{}. \todo{rerun the full-factorial sweep including SAC + penalty without DR}
+configurations on average (\robFullSacBelow{} configurations below 50\,\%), the penalty alone
+in \robFullSacVpMean{} (\robFullSacVpBelow{} below 50\,\%), SAC+DR in \robFullSacDrMean{}
+(\robFullSacDrBelow{}), and DR + penalty in \robFullSacDrVpMean{} (\robFullSacDrVpBelow{} below
+50\,\%, worst case \robFullSacDrVpWorst{}). PILCO succeeds in \robFullPilcoMean{} on average
+(\robFullPilcoBelow{} below 50\,\%). Energy+LQR remains at \robFullLqrMean{} (worst case
+\robFullLqrWorst{}).
 
 \begin{table}[t]
 \centering
@@ -341,75 +381,150 @@ success, and the mean over configurations with a length error.}
 \end{table}
 
 \paragraph{PILCO.}
-On upright stabilization, PILCO reached \resPilcoStabFinal{} success after \resPilcoStabSec{}\,s of
-interaction (\resPilcoStabSteps{} PILCO steps; \resPilcoStabReached{} seeds), orders of magnitude
-less data than SAC needs for swing-up---though on a much easier task, so the numbers
-are not directly comparable. On the full swing-up, our current PILCO run (\resPilcoSwingNSeeds{}
-seed, \resPilcoSwingBudget, \resPilcoSwingTotalSec\,s of data) has not succeeded
-(\resPilcoSwingFinal{} success). Comparing predicted and real rollouts shows that PILCO
-\emph{does} learn the swing-up itself---the model tracks the real trajectory closely until the
-pendulum reaches upright after about 3\,s---but the catch fails: the GP has almost no data from
-slow, near-upright states, so predicted uncertainty explodes exactly where balancing must begin
-and the saturating cost provides no gradient. Seeding the GP with stabilization data, a 6\,s
-horizon, and switching to a separately learned PILCO stabilization policy near upright did not fix
-this. Without random restarts of the policy optimization, 3 of 5 stabilization seeds also stalled
-in a ``let it fall'' local optimum; two restarts per iteration resolved this for all seeds.
-Following the fallback stated in our proposal, we therefore report PILCO on upright stabilization.
-\todo{update if the swing-up retry with restarts (seed 1) succeeds}
+\emph{Swing-up.} With random restarts, PILCO learned the full swing-up: after
+\resPilcoSwingBudget{} (one random and 17 policy rollouts of 5\,s, \resPilcoSwingSec{}\,s of
+interaction in total) its policy succeeded in \resPilcoSwingFinal{} of the 20 evaluation episodes
+on the standard 10\,s task, with TTB \resPilcoSwingTTB\,s (Figure~\ref{fig:pilco}). That is about
+$40\times$ less interaction than the most data-efficient SAC variant (\resSacVpSec{}\,s) and
+$58\times$ less than plain SAC (\resSacSec{}\,s). The price is compute: the run took 3.0\,h on
+8 CPU threads, against 1.3\,h for a 300k-step SAC run (both measured while other jobs shared the
+machine), and each iteration gets more expensive as the GP data grows. Learning was not gradual: the success rate stayed at zero for
+14 iterations while the predicted cost fell steadily, then rose to 0.20, 0.35 and 1.00 in the
+last three iterations, once the GP had enough near-upright data to predict the catch.
+This is one seed (\resPilcoSwingNSeeds), so we cannot state a success rate across seeds.
+An earlier run without restarts (seed 0) did not succeed in 25 iterations (126.7\,s of data):
+predicted and real rollouts agreed until the pendulum reached upright after about 3\,s, but the
+catch failed because the GP had almost no data from slow, near-upright states, so predicted
+uncertainty exploded exactly where balancing must begin and the saturating cost gave no gradient.
+Seeding the GP with stabilization data and a 6\,s horizon did not fix this. Because the
+successful run also used a different seed, we cannot separate the effect of the restarts from
+that of the seed.
+
+\emph{Stabilization.} On the easier upright-stabilization task that the proposal named as a
+fallback, PILCO reached \resPilcoStabFinal{} success after \resPilcoStabSec{}\,s of interaction
+(\resPilcoStabSteps{} PILCO steps; \resPilcoStabReached{} seeds). Without random restarts, 3 of 5
+stabilization seeds stalled in a ``let it fall'' local optimum; two restarts per iteration
+resolved this for all seeds.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.75\linewidth]{../results/baseline/nominal_trajectory.png}
+\includegraphics[width=0.6\linewidth]{figures/pilco_pred_vs_real.png}
+\caption{PILCO swing-up, final iteration (seed 1): predicted state distribution (mean $\pm2$ std)
+versus the real 5\,s rollout of the learned policy, starting hanging ($\alpha=\pi$). Two pumps
+bring the pendulum upright at about 3\,s, where it is caught and balanced.}
+\label{fig:pilco}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/lqr_nominal_trajectory.png}
 \caption{Energy swing-up + LQR on the nominal model: arm angle (limits dashed), pendulum angle
 (success band shaded) and normalized command (LQR mode shaded).}
 \label{fig:lqr}
 \end{figure}
 
 % =====================================================================
-\section{Hardware}
-\paragraph{Planned setup.} The physical system uses a NEMA~17 stepper motor driving the arm
-through a driver commanded in acceleration (velocity profile), a quadrature encoder on the
-pendulum joint, and a microcontroller that streams the state to a PC over USB at 50\,Hz. The same
-Gymnasium interface is used for the simulator and the hardware, so trained policies run unchanged.
-Before transfer we plan to measure mass and lengths directly, identify friction from free-swing
-decay, and verify $a_\text{max}$ and $\omega_\text{max}$ against the motor's torque curve.
-\paragraph{Protocol.} 20 physical swing-up trials per controller (energy+LQR, SAC, SAC+DR,
-SAC+DR+penalty), using the same success definition.
+\section{Hardware}\label{sec:hw}
+\paragraph{Build.} The arm is driven by a NEMA~17 stepper motor through a DRV8825 driver at 1/16
+microstepping (3200 steps/rev), controlled by an ESP32 microcontroller; a 600-PPR quadrature
+encoder on the pendulum joint gives 2400 counts/rev ($0.15^\circ$). The arm radius is
+$r=50.5$\,mm and the pendulum is a 96\,mm 3D-printed stick (about 10\,g) with nine M3 nuts (about
+4.5\,g) glued near its tip. Modelling the stick as a uniform rod plus a point mass gives
+$a=mgl/J_p\approx129\,\mathrm{s}^{-2}$ (small-swing period 0.55\,s) and input gain
+$b=mlr/J_p=ra/g\approx0.67$, compared with $a=49\,\mathrm{s}^{-2}$ (period 0.90\,s) and $b=0.75$
+in the main study: the real pendulum is almost three times ``faster''.
 
-\paragraph{Status.} \todo{Hardware trials have not been run. The stepper motor and driver were
-still missing at proposal time; report assembly status, measured parameters, sim-vs-real
-free-swing comparison, and the 20-trial success/TTB results here, or state clearly that hardware
-was not completed.}
+\paragraph{Firmware and interface.} Our firmware runs a 1\,kHz loop on the ESP32: a step generator
+that tracks a commanded arm acceleration (limits 400\,rad/s$^2$ and 25\,rad/s), a model-based
+observer that estimates $\alpha$ and $\dot\alpha$ from the encoder counts (bandwidth 60\,rad/s),
+and a hard stop at the $\pm180^\circ$ arm limit. Stand-alone, it runs an energy swing-up with
+pole-placement balancing (closed-loop poles $-4,-6,-20,-25\,\mathrm{s}^{-1}$) that calibrates $a$
+from the free-swing period; this classical controller swings up and balances the real pendulum.
+For RL, the firmware adds a ``PC mode'': the laptop runs the policy at 50\,Hz and sends one
+acceleration command per step over USB (921.6\,kbaud, CRC-16-framed request/reply), and the
+ESP32 replies with $[\theta,\alpha,\dot\theta,\dot\alpha]$ from its observer. A 100\,ms watchdog
+stops the arm if the laptop goes silent, and an E-stop disables the driver. Before every trial,
+the laptop centres the arm, waits until the stick hangs still, and re-zeros the encoder. The
+simulator and the serial link sit behind the same Gymnasium interface, so policies run unchanged.
+
+\paragraph{Retraining on a model of the build.} We retrain SAC on a model with the parameters above
+(friction guessed, $a_\text{max}=200$\,rad/s$^2$, $\omega_\text{max}=25$\,rad/s, 5\,ms delay):
+SAC + vel.\ pen.\ for 300k steps and SAC + DR + vel.\ pen.\ for 1M steps (mass and length
+$\pm30\,\%$, friction $\pm70\,\%$, delay 0--20\,ms), five seeds each. In the training simulator
+\hwVpReached{} and \hwDrVpReached{} seeds reach $\geq$90\,\% success, after \hwVpSteps{} and
+\hwDrVpSteps{} steps (Table~\ref{tab:hw}).
+
+\paragraph{Emulated-hardware evaluation.} Before using the real device we run every controller
+through the complete hardware pipeline against a software emulator of the ESP32: the binary
+protocol, 2400-count encoder quantization, the firmware's observer (with its compiled, nominal
+$a$), its acceleration and speed limits and arm-limit stop, and the reset procedure above. The
+emulated plant is the build model, nominal or perturbed (length $\times0.8$ and $\times1.2$,
+friction $\times3$, 10\,ms extra delay); each seed and condition gets 20 trials. The firmware
+controller is run from the laptop at 50\,Hz through the same link and is given the true $a$, as
+its calibration would measure it. \hwFindings
+
+\begin{table}[t]
+\centering
+\caption{Controllers for the real build, evaluated on its model through the emulated ESP32 link
+(protocol, encoder quantization, firmware observer and limits). Success rate over 20 trials per
+seed and condition, mean $\pm$ std over seeds; TTB at nominal. ``Seeds $\geq$90\,\%'' and
+``Steps to 90\,\%'' come from training (plain simulator).}
+\label{tab:hw}
+\resizebox{\linewidth}{!}{\input{tables/hw_model}}
+\end{table}
+
+\paragraph{Status.} On the real board we flashed the RL firmware, confirmed that laptop and ESP32
+communicate at 50\,Hz, and checked that the arm and pendulum angles have the simulator's sign
+conventions (a small arm move with the stick hanging). Two practical issues came up and were
+fixed in software: the USB--serial bridge returns about 1\,MB of spurious data for 2.5\,s after the
+port is opened, which swallowed the first command, and the sign check had to be measured
+relative to the stick's resting angle. Before the free-swing system identification, the
+pendulum encoder stopped reporting counts (a wiring fault). \todo{After fixing the encoder: free-swing
+identification of $a$ and friction (retrain if $a$ differs from 129 by more than about 10\,\%),
+then 20 physical trials each for the firmware controller, SAC + vel.\ pen.\ and SAC + DR + vel.\
+pen.; report success and TTB here.}
 
 % =====================================================================
 \section{Discussion and Limitations}
 \paragraph{Learning vs.\ engineering.} With a few hundred thousand simulated steps SAC finds
-faster swing-ups than the hand-designed controller, but it is less reliable across seeds and,
-without DR, brittle to the single parameter that matters most in this model (pendulum length).
-DR closes part of the gap at roughly twice the training cost; the energy controller, with
-explicit structure and a model-free self-correction, remains the most robust method in simulation.
-\paragraph{Reward design.} The proposal's reward admits a spinning local optimum; the small
-upright-velocity penalty appears to remove it, but our evidence is so far
-\resSacDrVpNSeeds{} DR seeds and single-seed pilots.
-\paragraph{Limitations.} (i)~All results are in simulation with placeholder parameters; the
-perturbation ranges are guesses at model error, not measured. (ii)~Mass perturbations are nearly
+faster swing-ups than the hand-designed controller, but without DR it is brittle to the single
+parameter that matters most in this model (pendulum length). DR closes much of the gap at roughly
+twice the training cost; the energy controller, with explicit structure and a model-free
+self-correction, remains the most robust method in simulation.
+\paragraph{Data efficiency vs.\ robustness.} PILCO needed about 80\,s of interaction for the
+swing-up, an amount one could collect on hardware in a few minutes, where SAC needs over an hour of
+simulated experience. But the resulting policy only works on the model it was trained on. On
+hardware, PILCO would be trained on real data, so the relevant mismatch would be noise and
+unmodelled effects rather than a wrong parameter; whether its policy tolerates those is
+exactly what our simulation results leave open.
+\paragraph{Reward design.} The proposal's reward admits a spinning local optimum. The small
+upright-velocity penalty removes it in every seed we trained (5 without DR, 5 with DR, and 10
+more with DR at two other weights), and weights between 0.005 and 0.02 all work.
+\paragraph{Limitations.} (i)~All results are in simulation. The main study uses parameters fixed
+before the build, and the build model of Section~\ref{sec:hw} is estimated from geometry with
+guessed friction; the perturbation ranges are guesses at model error, not measured. (ii)~Mass perturbations are nearly
 inert under the acceleration-commanded arm model, so the ``mass'' column does not test what a
-torque-controlled system would. (iii)~Robustness is one-factor-at-a-time; combined errors may be
-worse. (iv)~Success rates use 20 nearly deterministic episodes per checkpoint, so per-seed success
-is close to binary and the across-seed std is large; five seeds give limited statistical power.
-(v)~The SAC variants used different budgets (300k vs.\ 1M steps). (vi)~PILCO swing-up is
-unresolved, so the model-based vs.\ model-free comparison is currently limited to stabilization.
+torque-controlled system would. (iii)~Success rates use 20 nearly deterministic episodes per
+checkpoint, so per-seed success is close to binary and the across-seed std is large; five seeds
+give limited statistical power. (iv)~PILCO swing-up was run to success for one seed, and the
+successful and failed runs differ in both seed and restarts. (v)~PILCO was never trained with
+any form of randomization, so its robustness numbers measure plain PILCO, not the best a
+model-based method could do.
 
 % =====================================================================
 \section{Conclusion}
 We built a Furuta-pendulum simulator and compared SAC (with and without domain randomization and
-an optional upright-velocity penalty), PILCO, and energy swing-up + LQR. SAC reaches reliable
-swing-up in \resSacSec{}\,s of simulated interaction without DR, and DR roughly doubles that cost
-while improving robustness to pendulum-length error; the velocity penalty further improves
-robustness in the seeds finished so far. PILCO learns stabilization from seconds of data but not
-yet the swing-up. The classical controller with an adaptive energy target remains the robust
-reference. Hardware experiments will tell whether these simulated robustness gains transfer.
-\todo{revise conclusion after PILCO, vp01 seeds and hardware}
+an optional upright-velocity penalty), PILCO, and energy swing-up + LQR. A small upright-velocity
+penalty makes SAC learn reliably (every seed, \resSacVpSec{}\,s of simulated interaction without
+DR); DR roughly doubles the training cost but is the only ingredient that buys robustness to
+pendulum-length error, and the two together give the most robust learned controller. PILCO learns
+the same swing-up from about 80\,s of interaction, some $40\times$ less, but its policy breaks
+under model errors of a few percent. The classical controller with an adaptive energy target
+remains the most robust method. On a model of our build, run through an emulation of the real
+encoder, observer and firmware, the encoder's quantization and the observer's filtering are enough
+to break some SAC seeds that are perfect in the training simulator, which makes sensing as
+important a sim-to-real gap as parameter error. Physical trials will tell whether these simulated
+results transfer.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}

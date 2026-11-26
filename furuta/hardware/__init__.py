@@ -1,6 +1,7 @@
 """Hardware interface: microcontroller firmware protocol, transports and the serial-backed env.
 
-Firmware: ``hardware/firmware/furuta_controller/`` (see ``hardware/README.md``).
+Firmware: ``Hardware/FurutaRL/FurutaRL.ino`` on the real pendulum (an older, never-flashed
+version for a hypothetical build is in ``hardware/firmware/``).
 pyserial is only needed for ``SerialTransport`` (``uv add pyserial``).
 """
 

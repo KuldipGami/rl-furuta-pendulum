@@ -53,6 +53,9 @@ def _sac(job_id, label, tag, seed, steps, extra=()):
     return Job(job_id, label, args, "sac", out, total=steps, resumable=True)
 
 
+ROB_METHODS = ["lqr", "sac", "sac_vp01", "sac_dr", "sac_dr_vp01", "pilco"]
+
+
 def registry() -> list[Group]:
     seeds = range(5)
     groups = [
@@ -63,11 +66,16 @@ def registry() -> list[Group]:
                   ["--vel-penalty", "0.01"]) for s in seeds],
         ),
         Group(
-            "Robustness: full factorial (81 configs)",
-            "All combinations of mass/length/friction ±30 % and 0–20 ms delay, every SAC seed + LQR.",
-            [Job("robust_full", "lqr, sac, sac_vp01, sac_dr, sac_dr_vp01",
-                 ["scripts/robustness_eval.py", "--full-factorial", "--methods", "lqr", "sac", "sac_vp01",
-                  "sac_dr", "sac_dr_vp01", "--workers", "8", "--out", "results/robustness_full"],
+            "Robustness (every SAC seed, LQR, PILCO swing-up)",
+            "Mass/length/friction ±30 % and 0–20 ms delay: one factor at a time (9 configs) "
+            "and all 81 combinations.",
+            [Job("robust_oat", "one at a time (9 configs)",
+                 ["scripts/robustness_eval.py", "--methods", *ROB_METHODS, "--workers", "8",
+                  "--out", "results/robustness"],
+                 "robustness", ROOT / "results" / "robustness"),
+             Job("robust_full", "full factorial (81 configs)",
+                 ["scripts/robustness_eval.py", "--full-factorial", "--methods", *ROB_METHODS,
+                  "--workers", "8", "--out", "results/robustness_full"],
                  "robustness", ROOT / "results" / "robustness_full")],
         ),
         Group(
@@ -89,6 +97,16 @@ def registry() -> list[Group]:
                   "--horizon", "50", "--restarts", "2", "--threads", "8", "--plot", "--stop-at-success", "1.0",
                   "--out", "results/pilco/swingup_r3/seed1"],
                  "pilco", ROOT / "results" / "pilco" / "swingup_r3" / "seed1", total=30, resumable=True)],
+        ),
+        Group(
+            "Hardware model: SAC (configs/hardware.json)",
+            "Policies for the real pendulum. Penalty only (300k, quick first test on hardware) and "
+            "DR + penalty (1M, mass/length ±30 %, friction ±70 %, delay 0–20 ms).",
+            [_sac(f"hw_vp_s{s}", f"vel. pen., seed {s}", "hw_vp01", s, 300_000,
+                  ["--params", "configs/hardware.json", "--vel-penalty", "0.01"]) for s in seeds]
+            + [_sac(f"hw_dr_vp_s{s}", f"DR + vel. pen., seed {s}", "hw_dr_vp01", s, 1_000_000,
+                    ["--params", "configs/hardware.json", "--dr", "--dr-friction", "0.7",
+                     "--vel-penalty", "0.01"]) for s in seeds],
         ),
         Group(
             "Demo",

@@ -229,6 +229,26 @@ def test_encoder_quantisation_and_boot_zero():
         assert abs(k - round(k)) < 1e-3  # on the encoder grid
 
 
+def test_esp32_observer_tracks_free_swing():
+    """FirmwareConfig.esp32 reports the firmware observer's alpha / alpha_dot, close to the truth."""
+    p = FurutaParams.from_json(ROOT / "configs" / "hardware.json")
+    fw = FirmwareConfig.esp32(encoder_cpr=2400)
+    assert fw.estimator == "observer"
+    tr = SimTransport(p, firmware=fw)
+    env = HardwareFurutaEnv(tr, params=p)
+    env.request(P.CMD_RESET, 0)
+    tr.sim.reset([0.0, math.pi + 0.5, 0.0, 0.0])  # released 0.5 rad from hanging (boot zero kept)
+    err_a, err_ad = [], []
+    for _ in range(100):  # 2 s at 50 Hz
+        env.clock.sleep(p.dt)
+        st = env.request(P.CMD_PING)
+        th, al, thd, ald = (float(v) for v in tr.physical_state)
+        err_a.append(abs(math.remainder(st.alpha - al, 2 * math.pi)))
+        err_ad.append(abs(st.alpha_dot - ald))
+    assert max(err_a[25:]) < 0.02  # converged after 0.5 s
+    assert max(err_ad[25:]) < 0.15  # vs peak speed ~5.6 rad/s
+
+
 # --------------------------------------------------------------------------- scripts
 def test_sysid_recovers_synthetic_params():
     sysid = _load_script("sysid")
@@ -252,7 +272,8 @@ def test_sysid_record_and_sign_check_on_sim(tmp_path, capsys):
     assert len(data["t"]) == 150 and np.max(np.abs(data["theta"])) == 0.0
     assert np.max(np.abs(sysid.deviation(data["alpha"]))) > 0.5
     fit = sysid.fit_free_swing(data["t"], data["alpha"])
-    assert fit.omega_n == pytest.approx(FurutaParams().natural_freq, rel=0.01)
+    hw_params = FurutaParams.from_json(Path(__file__).resolve().parents[1] / "configs" / "hardware.json")
+    assert fit.omega_n == pytest.approx(hw_params.natural_freq, rel=0.01)  # sysid defaults to the hardware model
     res = sysid.main(["sign-check", "--sim"])
     assert res["ok"]
 
@@ -260,7 +281,7 @@ def test_sysid_record_and_sign_check_on_sim(tmp_path, capsys):
 def test_hw_trials_sim_smoke(tmp_path):
     hw = _load_script("hw_trials")
     out = tmp_path / "run"
-    summary = hw.main(["--method", "lqr", "--sim", "--trials", "1", "--max-steps", "60",
+    summary = hw.main(["--method", "firmware", "--sim", "--trials", "1", "--max-steps", "60",
                        "--out", str(out)])
     assert summary["n_episodes"] == 1
     rows = (out / "trials.csv").read_text().strip().splitlines()
@@ -268,3 +289,14 @@ def test_hw_trials_sim_smoke(tmp_path):
     z = np.load(out / "trajectories.npz")
     assert z["trial00_actions"].shape == (60, 1) and z["trial00_jitter"].shape == (60,)
     assert (out / "summary.json").exists()
+
+
+def test_hw_model_eval_writes_tables(tmp_path):
+    ev = _load_script("hw_model_eval")
+    ev.main(["--trials", "1", "--methods", "firmware", "--conditions", "nominal", "len12",
+             "--workers", "1", "--out", str(tmp_path / "hwm"), "--tables", str(tmp_path / "tab")])
+    rows = (tmp_path / "hwm" / "rows.csv").read_text().strip().splitlines()
+    assert len(rows) == 3
+    tex = (tmp_path / "tab" / "hw_model.tex").read_text()
+    assert "Firmware controller" in tex and "Length $\\times1.2$" in tex
+    assert "\\newcommand{\\hwFwNom}" in (tmp_path / "tab" / "hw_numbers.tex").read_text()

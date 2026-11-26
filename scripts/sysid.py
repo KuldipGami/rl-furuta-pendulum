@@ -48,7 +48,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from furuta.sim.dynamics import FurutaSim, wrap_angle  # noqa: E402
-from furuta.sim.params import FurutaParams  # noqa: E402
+from furuta.sim.params import FurutaParams, load_params  # noqa: E402
 
 G = 9.81
 
@@ -264,12 +264,13 @@ def generate_free_swing(params: FurutaParams, delta0: float = 1.0, duration: flo
 def _make_env(args):
     from furuta.hardware import HardwareFurutaEnv, SerialTransport, SimTransport
 
+    params = load_params(args.params)
     if args.sim:
-        tr = SimTransport(FurutaParams())
-        return HardwareFurutaEnv(tr), tr
+        tr = SimTransport(params)
+        return HardwareFurutaEnv(tr, params=params), tr
     if not args.port:
         raise SystemExit("--port is required (or use --sim)")
-    return HardwareFurutaEnv(SerialTransport(args.port, args.baud)), None
+    return HardwareFurutaEnv(SerialTransport(args.port, args.baud), params=params), None
 
 
 def record(args) -> Path:
@@ -333,15 +334,15 @@ def sign_check(args) -> dict[str, float]:
         thetas.append(st.theta)
     env.request(P.CMD_STOP)
     env.close()
-    d = np.array(deltas[10:])
+    d = np.array(deltas[10:]) - np.mean(deltas[:10])  # relative to the resting offset
     first = d[np.argmax(np.abs(d) > max(0.2 * np.max(np.abs(d)), 1e-4))] if np.any(d) else 0.0
     res = {"theta_end": thetas[-1], "first_delta": float(first)}
     ok_theta = res["theta_end"] > 0
     ok_alpha = first > 0
     print(f"arm moved to theta = {res['theta_end']:+.4f} rad -> "
-          f"{'OK' if ok_theta else 'WRONG: flip DIR_INVERT in the firmware'}")
+          f"{'OK' if ok_theta else 'WRONG: theta is the step count, so this means a firmware bug'}")
     print(f"pendulum first swung to delta = {math.degrees(first):+.2f} deg -> "
-          f"{'OK' if ok_alpha else 'WRONG: flip ENC_INVERT in the firmware'}")
+          f"{'OK' if ok_alpha else 'WRONG: flip ENC_SIGN in Hardware/FurutaRL/FurutaRL.ino and re-flash'}")
     res["ok"] = bool(ok_theta and ok_alpha)
     return res
 
@@ -364,12 +365,18 @@ def parse_args(argv=None):
     f.add_argument("--t-end", type=float, default=None)
     f.add_argument("--dt", type=float, default=None, help="resampling period (default: median)")
     f.add_argument("--dt-sim", type=float, default=0.005, help="max RK4 step for the fit [s]")
+    f.add_argument("--write-params", type=Path, default=None,
+                   help="write a FurutaParams JSON matching the fit (e.g. configs/hardware_measured.json)")
+    f.add_argument("--base", type=Path, default=ROOT / "configs" / "hardware.json",
+                   help="params the rest comes from (arm radius, limits, pendulum mass)")
     phys(f)
 
     def hw(p):
         p.add_argument("--port", default=None)
         p.add_argument("--baud", type=int, default=921600)
         p.add_argument("--sim", action="store_true", help="use SimTransport instead of hardware")
+        p.add_argument("--params", type=Path, default=ROOT / "configs" / "hardware.json",
+                       help="model JSON (also the simulated pendulum for --sim)")
 
     r = sub.add_parser("record", help="record a free swing from the MCU")
     r.add_argument("csv")
@@ -414,7 +421,34 @@ def main(argv=None):
         rep = physical_report(fit, args.m_p, args.L_p, args.l_p, args.J_p_com)
         rep["m_p"] = args.m_p
     print(format_report(fit, rep))
+    if args.write_params:
+        out = write_fitted_params(fit, load_params(args.base), args.write_params, source=args.csv)
+        print(f"wrote {out}  (a = m g l / J = {fit.omega_n**2:.1f} 1/s^2; compare with the firmware's 'c' output)")
     return fit, rep
+
+
+def write_fitted_params(fit: FitResult, base: FurutaParams, path, source: str = "") -> Path:
+    """Equivalent uniform rod with the base's mass that reproduces the fitted swing exactly.
+
+    The free-swing dynamics depend only on omega_n^2 = m g l / J, b_p / J and c_p / J, and
+    the arm coupling m l r / J = r omega_n^2 / g, so any rigid pendulum with these three
+    ratios behaves identically in the simulator. A uniform rod of length L has
+    omega_n^2 = 1.5 g / L.
+    """
+    import json
+
+    L = 1.5 * G / fit.omega_n**2
+    rod = FurutaParams.uniform_rod(base.m_p, L)
+    data = base.to_dict()
+    data.update(m_p=rod.m_p, L_p=rod.L_p, l_p=rod.l_p, J_p_com=rod.J_p_com,
+                b_p=fit.beta * rod.J_p, c_p=fit.gamma * rod.J_p)
+    data = {"_about": f"fitted by scripts/sysid.py from {source}: omega_n = {fit.omega_n:.4f} rad/s, "
+                      f"b_p/J = {fit.beta:.4g}, c_p/J = {fit.gamma:.4g}, residual {math.degrees(fit.rms):.2f} deg. "
+                      "The pendulum is an equivalent uniform rod with the same dynamics.", **data}
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2))
+    return path
 
 
 if __name__ == "__main__":

@@ -8,8 +8,10 @@ free-swing decay) as soon as they are available.
 
 from __future__ import annotations
 
+import json
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,33 @@ class FurutaParams:
         """Small-oscillation angular frequency about the hanging position [rad/s]."""
         return math.sqrt(self.m_p * self.g * self.l_p / self.J_p)
 
+    @property
+    def a_gravity(self) -> float:
+        """m g l / J_p [1/s^2]: what the hardware firmware calibrates from the swing period."""
+        return self.natural_freq**2
+
+    def to_dict(self) -> dict:
+        return {f.name: getattr(self, f.name) for f in fields(self)}
+
+    @classmethod
+    def from_json(cls, path: str | Path) -> "FurutaParams":
+        """Load parameters from a JSON file (keys starting with "_" are comments).
+
+        The pendulum may be given either directly (m_p, L_p, l_p, J_p_com) or as
+        a ``"pendulum"`` list of parts, each a uniform rod ``{"rod": [mass, length]}``
+        hanging from the pivot or a point mass ``{"point": [mass, distance]}``.
+        """
+        raw = json.loads(Path(path).read_text())
+        data = {k: v for k, v in raw.items() if not k.startswith("_")}
+        parts = data.pop("pendulum", None)
+        if parts is not None:
+            data.update(compose_pendulum(parts))
+        known = {f.name for f in fields(cls)}
+        unknown = set(data) - known
+        if unknown:
+            raise ValueError(f"{path}: unknown parameter(s) {sorted(unknown)}")
+        return cls(**data)
+
     @classmethod
     def uniform_rod(cls, m_p: float, L_p: float, **kwargs) -> "FurutaParams":
         """Pendulum modelled as a uniform slender rod of mass m_p and length L_p."""
@@ -80,3 +109,31 @@ class FurutaParams:
             c_p=self.c_p * friction_scale,
             delay=self.delay if delay is None else delay,
         )
+
+
+def compose_pendulum(parts: list[dict]) -> dict:
+    """Mass, COM distance and inertias of a pendulum built from rods and point masses.
+
+    Every part hangs from the pivot: ``{"rod": [m, L]}`` is a uniform rod from the
+    pivot to distance L, ``{"point": [m, d]}`` a point mass at distance d.
+    Returns FurutaParams fields m_p, l_p, J_p_com and L_p (the longest part).
+    """
+    m = ml = J = 0.0
+    L = 0.0
+    for part in parts:
+        ((kind, (mi, di)),) = part.items()
+        if kind == "rod":
+            m, ml, J, L = m + mi, ml + mi * di / 2.0, J + mi * di**2 / 3.0, max(L, di)
+        elif kind == "point":
+            m, ml, J, L = m + mi, ml + mi * di, J + mi * di**2, max(L, di)
+        else:
+            raise ValueError(f"unknown pendulum part {kind!r} (use 'rod' or 'point')")
+    if m <= 0:
+        raise ValueError("pendulum needs positive mass")
+    l = ml / m
+    return {"m_p": m, "l_p": l, "J_p_com": J - m * l**2, "L_p": L}
+
+
+def load_params(path: str | Path | None) -> FurutaParams:
+    """FurutaParams from a JSON file, or the simulation defaults when ``path`` is None."""
+    return FurutaParams() if path is None else FurutaParams.from_json(path)

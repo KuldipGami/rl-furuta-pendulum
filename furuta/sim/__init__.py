@@ -9,10 +9,12 @@ from .dynamics import (
     rk4_step,
     wrap_angle,
 )
-from .params import FurutaParams
+from .params import FurutaParams, compose_pendulum, load_params
 
 __all__ = [
     "FurutaParams",
+    "compose_pendulum",
+    "load_params",
     "FurutaSim",
     "arm_accel",
     "derivatives",

@@ -11,3 +11,5 @@ results/**/resume.tmp
 results/**/data.npz
 results/**/gp_last.pt
 results/jobs/
+paper/overleaf.zip
+results/hw_model/runs/

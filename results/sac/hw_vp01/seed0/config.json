@@ -1,0 +1,52 @@
+{
+  "args": {
+    "env": "furuta",
+    "dr": false,
+    "dr_scale": 0.3,
+    "dr_delay": 0.02,
+    "dr_friction": null,
+    "params": "configs/hardware.json",
+    "vel_penalty": 0.01,
+    "tag": "hw_vp01",
+    "seed": 0,
+    "total_steps": 300000,
+    "start_steps": 5000,
+    "update_after": 1000,
+    "updates_per_step": 1,
+    "buffer_size": 1000000,
+    "eval_every": 5000,
+    "eval_episodes": 20,
+    "hidden": [
+      256,
+      256
+    ],
+    "lr": 0.0003,
+    "batch_size": 256,
+    "gamma": 0.99,
+    "tau": 0.005,
+    "threads": 1,
+    "device": "cpu",
+    "stop_at_success": null,
+    "checkpoint_every": 25000,
+    "resume": false,
+    "out": null
+  },
+  "sac": {
+    "hidden": [
+      256,
+      256
+    ],
+    "gamma": 0.99,
+    "tau": 0.005,
+    "lr_actor": 0.0003,
+    "lr_critic": 0.0003,
+    "lr_alpha": 0.0003,
+    "batch_size": 256,
+    "init_alpha": 0.2,
+    "auto_alpha": true,
+    "target_entropy": null,
+    "grad_clip": null
+  },
+  "dt": 0.02,
+  "tag": "hw_vp01"
+}

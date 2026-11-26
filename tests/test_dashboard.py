@@ -241,3 +241,12 @@ def test_orphan_with_same_command_is_adopted_and_blocks_start(tmp_path):
     finally:
         if orphan.poll() is None:
             orphan.kill()
+
+
+def test_finished_early_shows_full_bar(mgr):
+    m, job = mgr
+    job.out_dir.mkdir(parents=True)
+    job.progress_file.write_text("step,success_rate,mean_return,wall_s\n10,0.5,100,5\n17,1.0,400,15\n")
+    p = m.progress(job, "finished")
+    assert p["pct"] == 100.0 and p["early"]
+    assert "early" not in m.progress(job, "stopped")

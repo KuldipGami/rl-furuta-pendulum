@@ -23,10 +23,12 @@ furuta/
   agents/     sac/ (PyTorch SAC), pilco/ (GP dynamics, analytic moment matching, RBF policy)
   eval/       evaluate(), balance metrics, robustness_grid()
   hardware/   serial protocol, transports (serial + simulated MCU), HardwareFurutaEnv
-hardware/firmware/   microcontroller sketch (step/dir stepper + quadrature encoder)
+Hardware/   the real build: InvertedPendulum/ (stand-alone swing-up + balance), FurutaRL/ (same + PC mode for RL), RL_BRINGUP.md
+configs/    hardware.json: model of the real build (estimated from geometry)
+hardware/   earlier generic firmware sketch (superseded by Hardware/FurutaRL)
 scripts/    training, evaluation, tables, rendering (below)
 results/    logs, checkpoints, CSVs, figures, videos
-paper/      LaTeX draft (main.tex, refs.bib, generated tables/)
+paper/      report (main.tex, refs.bib, generated tables/, figures/ copied from results/)
 ```
 
 ## Experiment dashboard
@@ -58,12 +60,17 @@ uv run python -m dashboard.server        # then open http://127.0.0.1:8765
 | SAC + DR + velocity penalty | add `--vel-penalty 0.01 --tag furuta_dr_vp01` |
 | Resume / extend a SAC run | same command plus `--resume` (state saved every 25k steps) |
 | PILCO stabilization | `uv run python scripts/train_pilco.py --task stabilize --seed N --horizon 30 --restarts 2` |
-| PILCO swing-up | `uv run python scripts/train_pilco.py --task swingup --seed N --restarts 2` |
+| PILCO swing-up (paper run: seed 1) | `uv run python scripts/train_pilco.py --task swingup --seed 1 --iters 30 --horizon 50 --restarts 2 --stop-at-success 1.0 --out results/pilco/swingup_r3/seed1` |
 | SAC learning curves | `uv run python scripts/plot_sac.py --tags furuta furuta_dr furuta_dr_vp01` |
-| Robustness sweep | `uv run python scripts/robustness_eval.py` (`--full-factorial` for all 81 configs) |
+| Robustness sweep | `uv run python scripts/robustness_eval.py --methods lqr sac sac_vp01 sac_dr sac_dr_vp01 pilco` (`--full-factorial --out results/robustness_full` for all 81 configs) |
+| PILCO fine-grained sensitivity | `uv run python scripts/pilco_sensitivity.py` |
 | Paper tables + number macros | `uv run python scripts/make_tables.py` |
 | Videos | `uv run python scripts/render_policy.py --all` |
-| Paper PDF | `cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main` (or Overleaf) |
+| SAC on the hardware model | `train_sac.py --params configs/hardware.json --vel-penalty 0.01 --tag hw_vp01` (300k); add `--dr --dr-friction 0.7 --total-steps 1000000 --tag hw_dr_vp01` |
+| Hardware-model eval (emulated ESP32 link) | `uv run python scripts/hw_model_eval.py` (writes `paper/tables/hw_model.tex`, `hw_numbers.tex`) |
+| Hardware bring-up and trials | see `Hardware/RL_BRINGUP.md` (`sysid.py`, `hw_trials.py`) |
+| Overleaf zip | `uv run python scripts/package_paper.py` → `paper/overleaf.zip` (copies figures, checks refs/macros/files) |
+| Paper PDF | upload `paper/overleaf.zip` to Overleaf, or `cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main` |
 
 Long runs are CPU-bound (small networks: a GPU gave no speedup). Use one torch thread
 per run and run seeds in parallel.
@@ -85,8 +92,9 @@ per run and run seeds in parallel.
 | Evaluation | 20 episodes, fixed seeds, nominal parameters; robustness uses the same seeds per config |
 | Robustness / DR | pendulum mass, length, friction ±30 %; actuation delay 0–20 ms |
 
-Default physical parameters in `furuta/sim/params.py` are **placeholders** until the real
-hardware is measured (`scripts/sysid.py`). In this model the pendulum mass cancels out of
+Default physical parameters in `furuta/sim/params.py` (the main study) were fixed before the
+pendulum was built. `configs/hardware.json` models the real build (a = m g l / J ≈ 129 s⁻²,
+estimated from geometry, friction guessed) until `scripts/sysid.py` measures it. In this model the pendulum mass cancels out of
 the dynamics (it only rescales friction), so pendulum length and delay are the
 perturbations that matter.
 

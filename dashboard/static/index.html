@@ -171,7 +171,8 @@ function progressText(j) {
   if (p.done == null) return j.status === "idle" ? "not started" : "waiting for first progress row…";
   const unit = j.kind === "pilco" ? " it" : j.kind === "robustness" ? " evals" : "";
   let s = `${fmtNum(p.done)}${p.total ? " / " + fmtNum(p.total) : ""}${unit}`;
-  if (p.pct != null) s += ` · ${p.pct.toFixed(p.pct < 10 ? 1 : 0)}%`;
+  if (p.early) s += " · stopped early (target reached)";
+  else if (p.pct != null) s += ` · ${p.pct.toFixed(p.pct < 10 ? 1 : 0)}%`;
   if (p.eta_s) s += ` · ETA ${fmtDur(p.eta_s)}`;
   if (p.updated && (j.status === "running" || j.status === "paused")) s += ` · updated ${ago(p.updated)}`;
   return s;

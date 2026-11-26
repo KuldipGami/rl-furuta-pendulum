@@ -51,6 +51,23 @@ class FirmwareConfig:
     watchdog_s: float = 0.1  # WATCHDOG_MS / 1000
     encoder_cpr: int | None = None  # ENC_CPR (counts/rev after 4x); None = exact angle
     vel_window: int = 20  # VEL_WINDOW: alpha_dot window in velocity-loop ticks (dt_sim)
+    # "window": alpha / alpha_dot from the latest count and a vel_window difference;
+    # "observer": FurutaRL.ino's model-based observer (observerUpdate, needs encoder_cpr)
+    estimator: str = "window"
+    obs_w: float = 60.0  # OBS_W [rad/s]
+    obs_a: float | None = None  # compiled PEND_A (m g l / J); None = the true model's value
+
+    @classmethod
+    def esp32(cls, encoder_cpr: int | None = 2400, obs_a: float | None = None) -> "FirmwareConfig":
+        """The limits and state estimator of Hardware/FurutaRL/FurutaRL.ino.
+
+        alpha / alpha_dot come from the firmware's model-based observer (OBS_W = 60) run on
+        the quantized encoder, with the compiled PEND_A ``obs_a`` (None = the true value).
+        Not reproduced: E-stop disables the driver at once instead of braking.
+        """
+        return cls(a_max=400.0, omega_max=25.0, theta_limit=math.pi, fault_decel=400.0,
+                   recovery_omega=2.0, watchdog_s=0.1, encoder_cpr=encoder_cpr,
+                   estimator="observer" if encoder_cpr else "window", obs_a=obs_a)
 
 
 class SimTransport:
@@ -96,6 +113,22 @@ class SimTransport:
         self._tx = bytearray()
         self._counts: deque[int] = deque(maxlen=self.fw.vel_window + 1)
         self._counts.append(self._count(self._alpha_ref))
+        self._obs_reset(0.0)
+
+    # firmware observer, in d = alpha - pi (= -psi):  d'' = -a sin d + b cos d u
+    def _obs_reset(self, d: float) -> None:
+        self._obs_d, self._obs_dd = d, 0.0
+
+    def _obs_update(self, d_meas: float, u: float) -> None:
+        fw, h = self.fw, self.h
+        a = fw.obs_a if fw.obs_a is not None else self.params.a_gravity
+        b = self.params.r_arm * a / self.params.g  # pendB = ARM_RADIUS * PEND_A / GRAVITY
+        d, dd = self._obs_d, self._obs_dd
+        d += dd * h
+        dd += (-a * math.sin(d) + b * math.cos(d) * u) * h
+        e = d_meas - d
+        self._obs_d = d + 2.0 * 0.8 * fw.obs_w * h * e
+        self._obs_dd = dd + fw.obs_w * fw.obs_w * h * e
 
     @property
     def flags(self) -> int:
@@ -166,9 +199,11 @@ class SimTransport:
             self.sim.reset([th, al, 0.0, ald])  # firmware sets omega = 0 at once
             self._theta_off = th
             if fr.payload[0] & P.RESET_REZERO_ENCODER:
+                shift = (al - self._alpha_ref) if self.fw.encoder_cpr else 0.0
                 self._alpha_ref = al
                 self._counts.clear()
                 self._counts.append(self._count(al))
+                self._obs_d -= shift  # firmware: obsPsi -= dPsi (keeps the speed estimate)
             self._latched = 0
             self._cmd = 0.0
             self._watchdog = self._stop = self._accel_clip = False
@@ -216,14 +251,20 @@ class SimTransport:
             u = self._cmd  # FurutaSim applies the OMEGA_MAX saturation (same as FurutaEnv)
         self.sim.step(u)
         self._k += 1
+        u_real = (float(self.sim.state[2]) - thd) / h  # lastU: the realised arm acceleration
         self._omega_sat = abs(float(self.sim.state[2])) >= lim - 1e-9
         if fw.encoder_cpr:
             self._counts.append(self._count(float(self.sim.state[1])))
+            if fw.estimator == "observer":
+                self._obs_update(self._counts[-1] * 2 * math.pi / fw.encoder_cpr, u_real)
 
     def _report(self) -> P.State:
         th, al, thd, ald = (float(v) for v in self.sim.state)
         cpr = self.fw.encoder_cpr
-        if cpr:
+        if cpr and self.fw.estimator == "observer":
+            alpha = float(wrap_angle(math.pi + self._obs_d))
+            ald = self._obs_dd
+        elif cpr:
             res = 2 * math.pi / cpr
             alpha = float(wrap_angle(math.pi + self._counts[-1] * res))
             n = len(self._counts) - 1

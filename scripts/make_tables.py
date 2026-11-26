@@ -71,12 +71,13 @@ SAC_METHODS = [
     ("sac_vp03_pilot", "furuta_vp03", "SAC + vel. pen. 0.03 (pilot)", "SacVpThreePilot", "pilot"),
 ]
 PILCO_METHODS = [
-    ("pilco_swingup", "swingup", "PILCO (swing-up)", "PilcoSwing", "main"),
+    ("pilco_swingup", "swingup_r3", "PILCO (swing-up, restarts)", "PilcoSwing", "main"),
     ("pilco_stabilize", "stabilize", "PILCO (stabilize only)", "PilcoStab", "main"),
+    ("pilco_swingup_norestart", "swingup", "PILCO (swing-up, no restarts)", "PilcoSwingNoRestart", "extra"),
 ]
 LQR = ("lqr", "Energy + LQR", "Lqr")
 METHOD_ORDER = ["lqr", "sac", "sac_vp01", "sac_dr", "sac_dr_vp01", "pilco_swingup", "pilco_stabilize",
-                "sac_1m", "sac_dr_vp005", "sac_dr_vp02", "sac_vp01_pilot", "sac_vp03_pilot"]
+                "sac_1m", "sac_dr_vp005", "sac_dr_vp02", "pilco_swingup_norestart", "sac_vp01_pilot", "sac_vp03_pilot"]
 # robustness_eval.py method names -> label / macro stem
 ROB_METHODS = {
     "lqr": ("Energy + LQR", "Lqr"),
@@ -589,7 +590,7 @@ def build(results_root: Path, paper_dir: Path, csv_dir: Path, threshold: float =
     md_rows = [main_cells(r, tex=False) for r in main]
     tex_rows = [main_cells(r, tex=True) for r in main]
     pilot_idx = [i for i, r in enumerate(main) if r["method"] in
-                 ("sac_1m", "sac_dr_vp005", "sac_dr_vp02", "sac_vp01_pilot", "sac_vp03_pilot")]
+                 ("sac_1m", "sac_dr_vp005", "sac_dr_vp02", "pilco_swingup_norestart", "sac_vp01_pilot", "sac_vp03_pilot")]
     pilco_idx = [i for i, r in enumerate(main) if r["kind"] == "pilco"]
     rules = {1}
     if pilco_idx:

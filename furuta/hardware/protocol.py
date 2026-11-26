@@ -1,7 +1,7 @@
 """Binary serial protocol between the PC and the Furuta microcontroller.
 
 Single source of truth on the Python side; must match
-``hardware/firmware/furuta_controller/furuta_controller.ino`` byte for byte
+``Hardware/FurutaRL/FurutaRL.ino`` (the real pendulum) byte for byte
 (see the protocol table in ``hardware/README.md``).
 
 Frame (all multi-byte fields little-endian)::

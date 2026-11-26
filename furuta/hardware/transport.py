@@ -79,7 +79,24 @@ class SerialTransport:
         # ESP32 dev boards via the auto-program circuit): wait for the boot.
         if boot_wait > 0:
             time.sleep(boot_wait)
+            self._drain_until_quiet()
         self.ser.reset_input_buffer()
+
+    def _drain_until_quiet(self, window: float = 0.1, max_bytes: int = 1000, limit: float = 6.0) -> None:
+        """Discard input until a ``window`` brings fewer than ``max_bytes`` (or ``limit`` s pass).
+
+        On the CP2102 ESP32 board, the first open after a pause returns ~1 MB of junk
+        for ~2.5 s, more than the UART could carry, so it comes from the USB/driver side.
+        Requests sent during it are lost.
+        """
+        t_end = time.monotonic() + limit
+        while time.monotonic() < t_end:
+            t_w = time.monotonic() + window
+            got = 0
+            while time.monotonic() < t_w:
+                got += len(self.ser.read(65536))
+            if got < max_bytes:
+                return
 
     def write(self, data: bytes) -> int:
         n = self.ser.write(data)

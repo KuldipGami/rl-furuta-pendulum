@@ -9,6 +9,7 @@ dependencies = [
     "gymnasium>=1.0",
     "matplotlib>=3.8",
     "torch>=2.4",
+    "pyserial>=3.5",
 ]
 
 [dependency-groups]
