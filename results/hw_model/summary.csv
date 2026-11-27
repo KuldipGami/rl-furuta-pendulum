@@ -1,0 +1,4 @@
+method,label,n_seeds,reached,steps,nominal,ttb,max_theta_deg,len08,len12,fric3,delay10
+firmware,Firmware controller (port),0,---,---,1.00,1.10,122,1.00,0.00,0.00,0.10
+sac_vp01,SAC + penalty,5,5/5,222k $\pm$ 22k,0.50 $\pm$ 0.45,1.55 $\pm$ 0.61,183,0.00 $\pm$ 0.00,0.29 $\pm$ 0.36,0.00 $\pm$ 0.00,0.53 $\pm$ 0.42
+sac_dr_vp01,SAC + DR + penalty,5,5/5,479k $\pm$ 121k,0.88 $\pm$ 0.24,0.84 $\pm$ 0.26,125,0.54 $\pm$ 0.45,1.00 $\pm$ 0.00,0.01 $\pm$ 0.02,0.94 $\pm$ 0.08

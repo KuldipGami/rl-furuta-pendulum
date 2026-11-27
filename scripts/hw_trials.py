@@ -122,8 +122,8 @@ def make_env(args, params: FurutaParams):
     if args.sim:
         true = params.perturbed(mass_scale=args.sim_mass_scale, length_scale=args.sim_length_scale,
                                 friction_scale=args.sim_friction_scale, delay=args.sim_delay)
-        # the firmware observer uses the compiled PEND_A: the nominal model's a, not the
-        # perturbed truth (on the real build, PEND_A comes from the `c` calibration)
+        # the firmware observer uses the compiled PEND_A: --pend-a if given (on the real
+        # build PEND_A comes from the `c` calibration), else the model's a
         fw = FirmwareConfig.esp32(encoder_cpr=args.sim_cpr or None,
                                   obs_a=args.pend_a if args.pend_a else params.a_gravity)
         transport = SimTransport(true, firmware=fw)
@@ -209,14 +209,16 @@ def parse_args(argv=None):
     ap.add_argument("--params", type=Path, default=None,
                     help="model JSON (default: params.json next to --checkpoint, else configs/hardware.json)")
     ap.add_argument("--pend-a", type=float, default=None,
-                    help="firmware method: m g l / J from the firmware's 'c' calibration (default: model)")
+                    help="m g l / J from the firmware's 'c' calibration (default: model); used by the "
+                         "firmware method and, with --sim, by the emulated firmware observer")
     ap.add_argument("--kick-steps", type=int, default=None,
                     help="arm pulse at start if the pendulum is still (0 = off); see StartKick")
     ap.add_argument("--kick-accel", type=float, default=0.3, help="normalized pulse amplitude")
     ap.add_argument("--pause", action="store_true", help="wait for Enter before each trial")
     ap.add_argument("--sim", action="store_true", help="dry run on SimTransport (virtual time)")
     ap.add_argument("--sim-cpr", type=int, default=2400, help="sim encoder CPR (0 = exact angle)")
-    ap.add_argument("--sim-delay", type=float, default=0.0, help="sim actuation delay [s]")
+    ap.add_argument("--sim-delay", type=float, default=None,
+                    help="sim actuation delay [s] (default: the model's delay)")
     ap.add_argument("--sim-mass-scale", type=float, default=1.0)
     ap.add_argument("--sim-length-scale", type=float, default=1.0)
     ap.add_argument("--sim-friction-scale", type=float, default=1.0)

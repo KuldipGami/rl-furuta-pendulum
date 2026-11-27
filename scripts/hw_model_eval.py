@@ -43,7 +43,7 @@ CONDITIONS = {
     "len08": ("Length $\\times0.8$", {"length_scale": 0.8}),
     "len12": ("Length $\\times1.2$", {"length_scale": 1.2}),
     "fric3": ("Friction $\\times3$", {"friction_scale": 3.0}),
-    "delay10": ("Delay 10\\,ms", {"delay": 0.010}),
+    "delay10": ("Delay $+$10\\,ms", {"extra_delay": 0.010}),
 }
 METHODS = {  # method -> (label, macro stem, SAC tag or None)
     "firmware": ("Firmware controller (port)", "Fw", None),
@@ -83,12 +83,13 @@ def run_one(job) -> dict:
         argv += ["--sim-length-scale", str(kw["length_scale"])]
     if "friction_scale" in kw:
         argv += ["--sim-friction-scale", str(kw["friction_scale"])]
-    if "delay" in kw:
-        argv += ["--sim-delay", str(kw["delay"])]
-    if method == "firmware":  # the real sketch measures a from the swing period at calibration
-        base = load_params(ROOT / "configs" / "hardware.json")
-        true = base.perturbed(length_scale=kw.get("length_scale", 1.0))
-        argv += ["--pend-a", f"{true.a_gravity:.4f}"]
+    base = load_params(ROOT / "configs" / "hardware.json")
+    if "extra_delay" in kw:
+        argv += ["--sim-delay", str(base.delay + kw["extra_delay"])]
+    # bring-up measures a from the swing period ('c' calibration) and flashes it as PEND_A, so
+    # the firmware observer -- and the firmware controller -- use the true a of the build
+    true = base.perturbed(length_scale=kw.get("length_scale", 1.0))
+    argv += ["--pend-a", f"{true.a_gravity:.4f}"]
     with contextlib.redirect_stdout(io.StringIO()):
         s = _hw_trials().main(argv)
     return {"method": method, "seed": seed, "condition": cond, "n": s["n_episodes"],

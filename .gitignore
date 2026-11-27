@@ -13,3 +13,6 @@ results/**/gp_last.pt
 results/jobs/
 paper/overleaf.zip
 results/hw_model/runs/
+paper/*.log
+paper/*.blg
+paper/*.aux

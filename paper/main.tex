@@ -47,7 +47,9 @@ vs.\ \robFullSacMean{} without either). PILCO learns the full swing-up from only
 variant, and upright stabilization from \resPilcoStabSec{}\,s. The hand-designed energy+LQR
 controller with an adaptive energy target, however, remains the most robust method. We built
 the pendulum and retrained SAC on a model of it; through an emulator of the real sensing and
-firmware, \hwAbstract{} Physical trials are pending.
+firmware, SAC without domain randomization succeeds in only half of the nominal trials;
+with it, SAC succeeds in 88\,\% and tolerates 10\,ms of extra delay and a 20\,\% longer pendulum,
+which defeat the classical controller run over the same link. Physical trials are pending.
 \end{abstract}
 
 % =====================================================================
@@ -456,12 +458,27 @@ $\pm30\,\%$, friction $\pm70\,\%$, delay 0--20\,ms), five seeds each. In the tra
 
 \paragraph{Emulated-hardware evaluation.} Before using the real device we run every controller
 through the complete hardware pipeline against a software emulator of the ESP32: the binary
-protocol, 2400-count encoder quantization, the firmware's observer (with its compiled, nominal
-$a$), its acceleration and speed limits and arm-limit stop, and the reset procedure above. The
-emulated plant is the build model, nominal or perturbed (length $\times0.8$ and $\times1.2$,
-friction $\times3$, 10\,ms extra delay); each seed and condition gets 20 trials. The firmware
-controller is run from the laptop at 50\,Hz through the same link and is given the true $a$, as
-its calibration would measure it. \hwFindings
+protocol, 2400-count encoder quantization, the firmware's observer, its acceleration and speed
+limits and arm-limit stop, and the reset procedure above. The emulated plant is the build model,
+nominal or perturbed (length $\times0.8$ and $\times1.2$, friction $\times3$, 10\,ms of delay on
+top of the model's 5\,ms); each seed and condition gets 20 trials. Bring-up measures $a$ from the
+swing period and flashes it into the firmware, so the observer, and the firmware controller, use
+the true $a$ of the perturbed plant. The firmware controller is run from the laptop at 50\,Hz
+through the same link. To separate policy failures from link failures we also evaluate the SAC
+checkpoints on the same conditions in the plain training simulator.
+
+Table~\ref{tab:hw} shows the result. Through the link, SAC without DR is unreliable even on the
+nominal model (\hwVpNom{} success; only two of five seeds succeed every time), although every
+seed succeeds every time in the plain simulator: the emulated sensing and interface alone break it.
+DR makes the learned controller usable: \hwDrVpNom{} at nominal (four of five seeds at 100\,\%),
+and it keeps working with a 20\,\% longer pendulum (\hwDrVpLenHi{}) and with 10\,ms more delay
+(\hwDrVpDelay{}), the two conditions where the classical controller fails (\hwFwLenHi{} and
+\hwFwDelay{}, mostly by hitting the arm limit). The classical controller is better at nominal
+(\hwFwNom{}) and with a 20\,\% shorter, faster pendulum (\hwFwLenLo{} vs.\ \hwDrVpLenLo{}); two DR
+seeds fail that condition in the plain simulator too, although it lies inside their training
+range. No controller handles tripled friction (best \hwDrVpFric{}), which lies outside the DR
+range ($\pm70\,\%$). Since friction is the parameter we guessed, the free-swing identification
+below matters.
 
 \begin{table}[t]
 \centering
@@ -520,11 +537,12 @@ DR); DR roughly doubles the training cost but is the only ingredient that buys r
 pendulum-length error, and the two together give the most robust learned controller. PILCO learns
 the same swing-up from about 80\,s of interaction, some $40\times$ less, but its policy breaks
 under model errors of a few percent. The classical controller with an adaptive energy target
-remains the most robust method. On a model of our build, run through an emulation of the real
-encoder, observer and firmware, the encoder's quantization and the observer's filtering are enough
-to break some SAC seeds that are perfect in the training simulator, which makes sensing as
-important a sim-to-real gap as parameter error. Physical trials will tell whether these simulated
-results transfer.
+remains the most robust method in the main study. On a model of our build, run through an
+emulation of the real encoder, observer, firmware and link, the interface alone breaks three of
+five SAC seeds that are perfect in the training simulator, which makes sensing and interface as
+important a sim-to-real gap as parameter error; with DR, four of five seeds survive, and the
+learned controller tolerates extra delay and a longer pendulum better than the classical one.
+Physical trials will tell whether these simulated results transfer.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
