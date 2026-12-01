@@ -11,12 +11,16 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{longtable}
+\usepackage{adjustbox}
+\usepackage[section]{placeins}  % keep floats inside their section
 \usepackage{xcolor}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 \usepackage{url}
 
 % Visible TODO marker for anything not yet available.
+% Tables: natural size at \small, scaled down only if wider than the text.
+\newcommand{\fittable}[1]{\adjustbox{max width=\linewidth}{\small\setlength{\tabcolsep}{4pt}\input{tables/#1}}}
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO:} #1\textbf{]}}}
 
 \input{tables/numbers}
@@ -250,7 +254,7 @@ expensive (about 3\,h of compute per run on 8 CPU cores) and was run to success 
 
 % =====================================================================
 \section{Results}\label{sec:results}
-\begin{table}[t]
+\begin{table}[!htb]
 \centering
 \caption{Main results (nominal model). Mean $\pm$ std over finished seeds ($n$); success rates over
 20 evaluation episodes. ``$\geq$90\,\%'': seeds that reached the threshold; steps/time to 90\,\%
@@ -259,10 +263,10 @@ stabilization starts upright and is \emph{not} comparable to swing-up. Seeds sti
 listed as ``running'' and excluded; ``stopped'' runs ended before their planned budget. LQR is
 deterministic (one evaluation of 20 episodes).}
 \label{tab:main}
-\resizebox{\linewidth}{!}{\input{tables/main_results}}
+\fittable{main_results}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=\linewidth]{figures/learning_curves.png}
 \caption{SAC learning curves on the nominal model (mean, shaded $\pm$ std over seeds): evaluation
@@ -282,6 +286,14 @@ zero success followed by abrupt jumps, consistent with the spin-through-the-top 
 in Section~\ref{sec:sac}. After first crossing the threshold, the fraction of subsequent
 evaluations that stay above it is \resSacStab{} without DR and \resSacDrStab{} with DR, i.e.\
 non-DR policies oscillate more between checkpoints.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.6\linewidth]{figures/lqr_nominal_trajectory.png}
+\caption{Energy swing-up + LQR on the nominal model: arm angle (limits dashed), pendulum angle
+(success band shaded) and normalized command (LQR mode shaded).}
+\label{fig:lqr}
+\end{figure}
 
 \paragraph{Final performance.}
 The energy+LQR baseline succeeds in \resLqrFinal{} of nominal episodes with TTB \resLqrTTB\,s.
@@ -307,16 +319,16 @@ the larger weight slows learning and makes the policies less stable between chec
 (stability \resSacDrVpHighStab{} vs.\ \resSacDrVpStab{}). Recall that a single-seed pilot with
 $\lambda=0.03$ without DR never learned.
 
-\begin{table}[t]
+\begin{table}[!htb]
 \centering
 \caption{Robustness: success rate (mean $\pm$ std over training seeds, best checkpoint, 20 episodes
 per seed and configuration) under one-factor-at-a-time perturbations. Last row: mean over the
 eight perturbed configurations.}
 \label{tab:robust}
-\resizebox{\linewidth}{!}{\input{tables/robustness}}
+\fittable{robustness}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=\linewidth]{figures/robustness.png}
 \caption{Success rate versus perturbation (mean, shaded $\pm$ std over seeds).}
@@ -377,7 +389,7 @@ in \robFullSacVpMean{} (\robFullSacVpBelow{} below 50\,\%), SAC+DR in \robFullSa
 (\robFullPilcoBelow{} below 50\,\%). Energy+LQR remains at \robFullLqrMean{} (worst case
 \robFullLqrWorst{}).
 
-\begin{table}[t]
+\begin{table}[!htb]
 \centering
 \caption{Combined perturbations: success over all \robFullNConfigs{} combinations of pendulum
 mass, length and friction ($\times\{0.7,1,1.3\}$) and delay ($\{0,10,20\}$\,ms); per method the
@@ -414,7 +426,7 @@ fallback, PILCO reached \resPilcoStabFinal{} success after \resPilcoStabSec{}\,s
 stabilization seeds stalled in a ``let it fall'' local optimum; two restarts per iteration
 resolved this for all seeds.
 
-\begin{figure}[t]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=0.6\linewidth]{figures/pilco_pred_vs_real.png}
 \caption{PILCO swing-up, final iteration (seed 1): predicted state distribution (mean $\pm2$ std)
@@ -423,13 +435,6 @@ bring the pendulum upright at about 3\,s, where it is caught and balanced.}
 \label{fig:pilco}
 \end{figure}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.75\linewidth]{figures/lqr_nominal_trajectory.png}
-\caption{Energy swing-up + LQR on the nominal model: arm angle (limits dashed), pendulum angle
-(success band shaded) and normalized command (LQR mode shaded).}
-\label{fig:lqr}
-\end{figure}
 
 % =====================================================================
 \section{Hardware}\label{sec:hw}
@@ -486,14 +491,14 @@ range. No controller handles tripled friction (best \hwDrVpFric{}), which lies o
 range ($\pm70\,\%$). Since friction is the parameter we guessed, the free-swing identification
 below matters.
 
-\begin{table}[t]
+\begin{table}[!htb]
 \centering
 \caption{Controllers for the real build, evaluated on its model through the emulated ESP32 link
 (protocol, encoder quantization, firmware observer and limits). Success rate over 20 trials per
 seed and condition, mean $\pm$ std over seeds; TTB at nominal. ``Seeds $\geq$90\,\%'' and
 ``Steps to 90\,\%'' come from training (plain simulator).}
 \label{tab:hw}
-\resizebox{\linewidth}{!}{\input{tables/hw_model}}
+\fittable{hw_model}
 \end{table}
 
 \paragraph{Bring-up.} On the real board we flashed the RL firmware, confirmed that laptop and ESP32
@@ -518,7 +523,7 @@ every SAC + DR seed and the firmware controller still succeed in all nominal tri
 (Table~\ref{tab:hwseeds}). We therefore kept the policies trained on the build model unchanged and
 only flashed the measured $a$ into the firmware's observer, which supplies the policies' state.
 
-\begin{figure}[t]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=0.85\linewidth]{figures/hw_sysid.png}
 \caption{Free swing of the real pendulum (driver off) and the fitted model ($a=\hwSysA\,\mathrm{s}^{-2}$,
@@ -562,7 +567,7 @@ delay, the remaining gap must come from effects it leaves out, for example the s
 under load or the coupling of arm motion into the pendulum's friction, which the free-swing test
 with the arm at rest cannot measure.
 
-\begin{table}[t]
+\begin{table}[!htb]
 \centering
 \caption{Physical trials on the real pendulum: 20 trials of 10\,s per controller (SAC: four per
 seed, five seeds), policies unchanged from training on the build model. Per seed: mean $\pm$ std
@@ -570,20 +575,20 @@ over seeds of the per-seed success rate. TTB over successful trials; ``Upright''
 $|\alpha|<10^\circ$ per trial; max $|\theta|$ over all trials. ``Emulated'': success in the
 emulator on the measured model (20 trials per seed, nominal).}
 \label{tab:hwreal}
-\resizebox{\linewidth}{!}{\input{tables/hw_real}}
+\fittable{hw_real}
 \end{table}
 
-\begin{table}[t]
+\begin{table}[!htb]
 \centering
 \caption{Per seed: physical successes (four trials per seed, 20 for the firmware controller) and
 success rate in the emulator on the measured and on the build model (20 trials each, nominal).}
 \label{tab:hwseeds}
-\resizebox{0.9\linewidth}{!}{\input{tables/hw_real_seeds}}
+\fittable{hw_real_seeds}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=\linewidth]{figures/hw_trajectories.png}
+\includegraphics[width=0.85\linewidth]{figures/hw_trajectories.png}
 \caption{All \hwRealTrials{} physical trials: pendulum angle $|\alpha|$ (left; grey band: success
 region $|\alpha|<10^\circ$) and arm angle $\theta$ (right). Failed trials are dotted.}
 \label{fig:hwtraj}
@@ -642,12 +647,13 @@ so it is a useful filter before hardware, not a substitute for it.
 \bibliographystyle{plainnat}
 \bibliography{refs}
 
+\clearpage
 \appendix
 \section{All physical trials}\label{app:trials}
-Every trial run on the real pendulum, in the order it was run, including the three-trial pilot
-runs (Section~\ref{sec:hw}). Success: $|\alpha|<10^\circ$ held for 3\,s within the 10\,s trial,
+Every trial run on the real pendulum, grouped by controller and in the order run (``Time''), including the
+three-trial pilot runs (Section~\ref{sec:hw}). Success: $|\alpha|<10^\circ$ held for 3\,s within the 10\,s trial,
 with the arm inside $\pm180^\circ$. ``Upright'' is the total time with $|\alpha|<10^\circ$,
-``Hold'' the longest such stretch, ``Final $|\alpha|$'' the mean over the last 2\,s, and
+``Hold'' the longest such stretch, ``End $|\alpha|$'' the mean over the last 2\,s, and
 ``Settled'' whether the pendulum came to rest before the trial (otherwise it started after a
 30\,s timeout). A trial in which the arm reaches $\pm180^\circ$ ends there and counts as a
 failure. The raw state and command logs of every trial are in the repository
