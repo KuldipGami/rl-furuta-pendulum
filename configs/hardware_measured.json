@@ -1,0 +1,17 @@
+{
+  "_about": "fitted by scripts/sysid.py from results/hardware/swing.csv: omega_n = 10.8968 rad/s, b_p/J = 0.6368, c_p/J = 2.584, residual 0.79 deg. The pendulum is an equivalent uniform rod with the same dynamics.",
+  "g": 9.81,
+  "r_arm": 0.0505,
+  "m_p": 0.014499999999999999,
+  "L_p": 0.12392530741403363,
+  "l_p": 0.06196265370701681,
+  "J_p_com": 1.8556957196342472e-05,
+  "b_p": 4.726689615058264e-05,
+  "c_p": 0.00019181726484007074,
+  "a_max": 200.0,
+  "omega_max": 25.0,
+  "theta_limit": 3.141592653589793,
+  "dt": 0.02,
+  "dt_sim": 0.001,
+  "delay": 0.005
+}

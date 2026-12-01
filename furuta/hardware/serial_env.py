@@ -174,6 +174,23 @@ class HardwareFurutaEnv(gym.Env):
         raise HardwareTimeoutError(f"no reply to message type 0x{msg_type:02x} "
                                    f"after {self.retries + 1} attempts")
 
+    def connect(self, timeout: float = 10.0) -> P.State:
+        """PING until the MCU answers (a fresh port can swallow the first requests).
+
+        After a power-up, the first open of the CP2102 port can return junk for longer
+        than SerialTransport drains; one PING with retries is then not enough.
+        """
+        t_end = self.clock.now() + float(timeout)
+        while True:
+            try:
+                return self.request(P.CMD_PING)
+            except HardwareTimeoutError:
+                if self.clock.now() >= t_end:
+                    raise
+                if hasattr(self.transport, "reset_input_buffer"):
+                    self.transport.reset_input_buffer()
+                self._parser.reset()
+
     def estop(self) -> None:
         """Fire-and-forget E-stop (sent 3x; does not wait for a reply)."""
         for _ in range(3):

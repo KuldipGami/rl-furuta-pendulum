@@ -133,8 +133,10 @@ def make_env(args, params: FurutaParams):
         transport = SerialTransport(args.port, args.baud)
     # re-zero the encoder at every settled hanging start, so a slipped stick or a boot
     # with the pendulum not hanging cannot shift alpha
-    return HardwareFurutaEnv(transport, params=params, max_episode_steps=args.max_steps,
-                             reset_config=ResetConfig(rezero_encoder=True))
+    env = HardwareFurutaEnv(transport, params=params, max_episode_steps=args.max_steps,
+                            reset_config=ResetConfig(rezero_encoder=True))
+    env.connect()
+    return env
 
 
 def _stat(x, fn):

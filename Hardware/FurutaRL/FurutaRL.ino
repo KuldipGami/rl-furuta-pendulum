@@ -109,7 +109,7 @@ float          swingAccel     = 150.0f;         // swing-up strength, rad/s^2 (+
 // measures it. SET THIS FROM THE 'c' CALIBRATION OUTPUT ("Swing period ... -> a = ...") and
 // re-flash: the PC resets the board when it opens the port, so a measured value does not survive.
 // Also used as the fallback when 'c' cannot measure the swing period (was DEFAULT_A = 150).
-const float    PEND_A         = 130.0f;
+const float    PEND_A         = 118.7f;                // free-swing fit 2026-11-30 (sysid.py fit results/hardware/swing.csv)
 
 // PC: encoder sign in the user's convention (stick angle psi positive in the arm's forward
 // direction; kick test: encoder delta < 0 -> encSign = 1). FIXED at compile time so alpha cannot

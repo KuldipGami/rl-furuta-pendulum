@@ -270,7 +270,9 @@ def _make_env(args):
         return HardwareFurutaEnv(tr, params=params), tr
     if not args.port:
         raise SystemExit("--port is required (or use --sim)")
-    return HardwareFurutaEnv(SerialTransport(args.port, args.baud), params=params), None
+    env = HardwareFurutaEnv(SerialTransport(args.port, args.baud), params=params)
+    env.connect()
+    return env, None
 
 
 def record(args) -> Path:

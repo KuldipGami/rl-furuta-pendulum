@@ -300,3 +300,24 @@ def test_hw_model_eval_writes_tables(tmp_path):
     tex = (tmp_path / "tab" / "hw_model.tex").read_text()
     assert "Firmware controller" in tex and "Length $\\times1.2$" in tex
     assert "\\newcommand{\\hwFwNom}" in (tmp_path / "tab" / "hw_numbers.tex").read_text()
+
+
+def test_connect_retries_until_the_mcu_answers():
+    """connect() keeps pinging through a dead start (e.g. CP2102 junk after power-up)."""
+    from furuta.hardware import HardwareFurutaEnv, SimTransport
+    from furuta.sim.params import FurutaParams
+
+    params = FurutaParams()
+    tr = SimTransport(params)
+    real_write, dropped = tr.write, {"n": 0}
+
+    def lossy_write(data):  # the first 5 requests vanish
+        if dropped["n"] < 5:
+            dropped["n"] += 1
+            return len(data)
+        return real_write(data)
+
+    tr.write = lossy_write
+    env = HardwareFurutaEnv(tr, params=params)
+    st = env.connect(timeout=5.0)
+    assert dropped["n"] == 5 and st is not None

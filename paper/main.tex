@@ -10,6 +10,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{longtable}
 \usepackage{xcolor}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
@@ -20,6 +21,7 @@
 
 \input{tables/numbers}
 \input{tables/hw_numbers}
+\input{tables/hw_real_numbers}
 
 \title{Sim-to-Real Reinforcement Learning for Rotary Inverted Pendulum Swing-Up}
 \author{Kuldip Gami \and Phillip Muvadi\\[2pt]
@@ -546,4 +548,18 @@ Physical trials will tell whether these simulated results transfer.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
+
+\appendix
+\section{All physical trials}\label{app:trials}
+Every trial run on the real pendulum, in the order it was run, including the three-trial pilot
+runs (Section~\ref{sec:hw}). Success: $|\alpha|<10^\circ$ held for 3\,s within the 10\,s trial,
+with the arm inside $\pm180^\circ$. ``Upright'' is the total time with $|\alpha|<10^\circ$,
+``Hold'' the longest such stretch, ``Final $|\alpha|$'' the mean over the last 2\,s, and
+``Settled'' whether the pendulum came to rest before the trial (otherwise it started after a
+30\,s timeout). The raw state and command logs of every trial are in the repository
+(\texttt{results/hardware/}).
+{\small
+\setlength{\tabcolsep}{4pt}
+\input{tables/hw_real_trials}
+}
 \end{document}
