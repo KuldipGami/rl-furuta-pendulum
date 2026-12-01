@@ -42,7 +42,9 @@ def strip_comments(tex: str) -> str:
 def check(main: Path) -> list[str]:
     problems = []
     tex = strip_comments(main.read_text())
-    for f in re.findall(r"\\input\{([^}]+)\}", tex):
+    inputs = [f for f in re.findall(r"\\input\{([^}]+)\}", tex) if "#" not in f]
+    inputs += ["tables/" + f for f in re.findall(r"\\fittable\{([^}]+)\}", tex)]
+    for f in inputs:
         if not (PAPER / (f if f.endswith(".tex") else f + ".tex")).exists():
             problems.append(f"missing \\input file: {f}")
     for f in re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", tex):
