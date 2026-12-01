@@ -28,14 +28,18 @@
 \input{tables/hw_real_numbers}
 
 \title{Sim-to-Real Reinforcement Learning for Rotary Inverted Pendulum Swing-Up}
-\author{Kuldip Gami \and Phillip Muvadi\\[2pt]
-\small CS 4180/5180 Reinforcement Learning and Sequential Decision Making, Fall 2026}
+\author{%
+  \begin{tabular}{c}
+    Kuldip Gami \qquad Phillip Muvadi \\[6pt]
+    \normalsize CS 4180/5180 Reinforcement Learning and Sequential Decision Making, Fall 2026
+  \end{tabular}}
 \date{}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
+\noindent
 We study how well reinforcement learning (RL) can swing up and balance a rotary inverted (Furuta)
 pendulum while keeping the arm inside its $\pm180^\circ$ travel limit. We build a simulator from
 the Furuta-pendulum equations of motion with an acceleration-commanded stepper-motor arm,
