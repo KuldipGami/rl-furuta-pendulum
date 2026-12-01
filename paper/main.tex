@@ -27,6 +27,11 @@
 \input{tables/hw_numbers}
 \input{tables/hw_real_numbers}
 
+% Abstract at full text width and normal size.
+\renewenvironment{abstract}%
+  {\begin{center}\bfseries Abstract\end{center}\vspace{-0.5\baselineskip}\noindent\ignorespaces}%
+  {\par\medskip}
+
 \title{Sim-to-Real Reinforcement Learning for Rotary Inverted Pendulum Swing-Up}
 \author{%
   \begin{tabular}{c}
@@ -39,29 +44,20 @@
 \maketitle
 
 \begin{abstract}
-\noindent
-We study how well reinforcement learning (RL) can swing up and balance a rotary inverted (Furuta)
-pendulum while keeping the arm inside its $\pm180^\circ$ travel limit. We build a simulator from
-the Furuta-pendulum equations of motion with an acceleration-commanded stepper-motor arm,
-actuator saturation and actuation delay, and compare Soft Actor-Critic (SAC) with and without
-domain randomization (DR), the model-based PILCO algorithm, and a classical energy-based
-swing-up with LQR stabilization. Over five seeds, SAC without DR reaches $\geq$\resThreshold{}
-success in \resSacReached{} seeds after \resSacSteps{} environment steps (\resSacSec{}\,s of
-simulated interaction); SAC with DR needs \resSacDrSteps{} steps (\resSacDrReached{} seeds).
-An optional upright-velocity reward penalty removes a ``spin-through-the-top'' local optimum
-and makes every seed learn (\resSacVpSteps{} steps without DR). DR makes SAC more robust to
-pendulum-length errors, and the combination of DR and the penalty is the most robust learned
-controller (mean success over all \robFullNConfigs{} combined perturbations \robFullSacDrVpMean{}
-vs.\ \robFullSacMean{} without either). PILCO learns the full swing-up from only
-\resPilcoSwingSec{}\,s of interaction in one seed, about $40\times$ less data than the best SAC
-variant, and upright stabilization from \resPilcoStabSec{}\,s. The hand-designed energy+LQR
-controller with an adaptive energy target, however, remains the most robust method. We built
-the pendulum and retrained SAC on a model of it; through an emulator of the real sensing and
-firmware, SAC without domain randomization succeeds in only half of the nominal trials;
-with it, SAC succeeds in 88\,\% and tolerates 10\,ms of extra delay and a 20\,\% longer pendulum,
-which defeat the classical controller run over the same link. In \hwRealTrials{} trials on the
-real pendulum, without retraining, SAC with DR succeeds in \hwRealDrSucc{} trials and SAC without
-DR in \hwRealVpSucc{}; the classical controller succeeds in all \hwRealFwSucc{}.
+We study whether reinforcement learning (RL) can swing up and balance a rotary inverted (Furuta)
+pendulum within its $\pm180^\circ$ arm-travel limit, and whether the learned controllers transfer
+to a real pendulum. In a simulator with an acceleration-commanded stepper arm, actuator limits and
+delay, we compare Soft Actor-Critic (SAC) with and without domain randomization (DR), the
+model-based PILCO algorithm, and a classical energy swing-up with LQR balancing. A small
+upright-velocity reward penalty removes a ``spin-through-the-top'' local optimum and makes every
+SAC seed learn (\resSacVpSteps{} steps without DR). DR adds robustness to pendulum-length errors,
+and DR with the penalty is the most robust learned controller (mean success \robFullSacDrVpMean{}
+over \robFullNConfigs{} combined perturbations, vs.\ \robFullSacMean{} without either). PILCO
+learns the swing-up from only \resPilcoSwingSec{}\,s of interaction, about $40\times$ less than
+SAC, but breaks under small model errors; the classical controller remains the most robust. On a
+pendulum we built, without retraining, SAC with DR succeeds in \hwRealDrSucc{} trials and SAC
+without DR in \hwRealVpSucc{}, against \hwRealFwSucc{} for the classical controller. An emulator
+of the real sensing and firmware ranks the controllers correctly but overestimates the learned ones.
 \end{abstract}
 
 % =====================================================================
