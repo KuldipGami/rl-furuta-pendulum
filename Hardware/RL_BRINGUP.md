@@ -67,6 +67,25 @@ damps the stick until it hangs still, then re-zeros the encoder. Results go to
 
 Start with a few trials (`--trials 3`) and watch the first one with your hand on the switch.
 
+### Paper protocol (what was run)
+
+20 trials per controller, every trial counted (pilots included, nothing repeated or dropped):
+the firmware controller 20 times, each SAC variant four times per seed for all five seeds. The
+remaining trials after the pilots are grouped into batches:
+
+```bash
+uv run python scripts/hw_batch.py dr         # SAC + DR + penalty
+uv run python scripts/hw_batch.py nodr       # SAC + penalty, no DR
+uv run python scripts/hw_batch.py firmware   # firmware controller (measured model)
+```
+
+`--dry` lists a batch, and `--skip N` resumes it after N items. Then collect everything into
+the paper (tables, figures, appendix, macros):
+
+```bash
+uv run python scripts/hw_report.py --emulate   # --no-emulate while trials are running
+```
+
 ## Dry run without hardware
 
 Every command above also runs against a software emulator of the board: replace

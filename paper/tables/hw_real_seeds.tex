@@ -3,12 +3,18 @@
 \toprule
 Method & Seed & Physical & TTB [s] & Emulated, measured model & Emulated, build model \\
 \midrule
-Firmware controller & --- & 3/3 & 1.21 $\pm$ 0.19 & --- & 1.00 \\
+Firmware controller & --- & 20/20 & 1.07 $\pm$ 0.09 & 1.00 & 1.00 \\
 \midrule
-SAC + DR + penalty & 0 & 4/4 & 1.22 $\pm$ 1.04 & --- & 1.00 \\
+SAC + DR + penalty & 0 & 4/4 & 1.22 $\pm$ 1.04 & 1.00 & 1.00 \\
+SAC + DR + penalty & 1 & 3/4 & 1.85 $\pm$ 0.05 & 1.00 & 1.00 \\
+SAC + DR + penalty & 2 & 4/4 & 1.02 $\pm$ 0.00 & 1.00 & 1.00 \\
+SAC + DR + penalty & 3 & 1/4 & 4.26 & 1.00 & 0.40 \\
+SAC + DR + penalty & 4 & 4/4 & 0.66 $\pm$ 0.00 & 1.00 & 1.00 \\
 \midrule
-SAC + penalty (no DR) & 0 & 0/3 & --- & --- & 0.00 \\
-SAC + penalty (no DR) & 2 & 1/3 & 1.24 & --- & 1.00 \\
-SAC + penalty (no DR) & 4 & 3/3 & 1.11 $\pm$ 0.07 & --- & 1.00 \\
+SAC + penalty (no DR) & 0 & 0/4 & --- & 1.00 & 0.00 \\
+SAC + penalty (no DR) & 1 & 1/4 & 0.72 & 0.00 & 0.50 \\
+SAC + penalty (no DR) & 2 & 2/4 & 1.14 $\pm$ 0.10 & 1.00 & 1.00 \\
+SAC + penalty (no DR) & 3 & 1/4 & 6.26 & 0.35 & 0.00 \\
+SAC + penalty (no DR) & 4 & 4/4 & 1.11 $\pm$ 0.06 & 1.00 & 1.00 \\
 \bottomrule
 \end{tabular}

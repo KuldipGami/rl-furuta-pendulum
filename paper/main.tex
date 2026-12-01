@@ -51,7 +51,9 @@ controller with an adaptive energy target, however, remains the most robust meth
 the pendulum and retrained SAC on a model of it; through an emulator of the real sensing and
 firmware, SAC without domain randomization succeeds in only half of the nominal trials;
 with it, SAC succeeds in 88\,\% and tolerates 10\,ms of extra delay and a 20\,\% longer pendulum,
-which defeat the classical controller run over the same link. Physical trials are pending.
+which defeat the classical controller run over the same link. In \hwRealTrials{} trials on the
+real pendulum, without retraining, SAC with DR succeeds in \hwRealDrSucc{} trials and SAC without
+DR in \hwRealVpSucc{}; the classical controller succeeds in all \hwRealFwSucc{}.
 \end{abstract}
 
 % =====================================================================
@@ -77,7 +79,9 @@ without DR, PILCO and energy+LQR under a common success metric; (3)~a robustness
 $\pm30\,\%$ mass, length and friction and 0--20\,ms delay; (4)~two practical observations: the
 proposal reward admits a ``spin-through-the-top'' local optimum that a small upright-velocity
 penalty removes, and in this model a pendulum-mass error is almost invisible to the dynamics
-(Section~\ref{sec:sim}), so length and delay are the perturbations that matter.
+(Section~\ref{sec:sim}), so length and delay are the perturbations that matter; (5)~a physical
+build with firmware, an emulator of its sensing and link, and \hwRealTrials{} trials on the real
+pendulum, all reported (Section~\ref{sec:hw}, Appendix~\ref{app:trials}).
 
 % =====================================================================
 \section{Related Work}
@@ -492,16 +496,98 @@ seed and condition, mean $\pm$ std over seeds; TTB at nominal. ``Seeds $\geq$90\
 \resizebox{\linewidth}{!}{\input{tables/hw_model}}
 \end{table}
 
-\paragraph{Status.} On the real board we flashed the RL firmware, confirmed that laptop and ESP32
+\paragraph{Bring-up.} On the real board we flashed the RL firmware, confirmed that laptop and ESP32
 communicate at 50\,Hz, and checked that the arm and pendulum angles have the simulator's sign
-conventions (a small arm move with the stick hanging). Two practical issues came up and were
-fixed in software: the USB--serial bridge returns about 1\,MB of spurious data for 2.5\,s after the
-port is opened, which swallowed the first command, and the sign check had to be measured
-relative to the stick's resting angle. Before the free-swing system identification, the
-pendulum encoder stopped reporting counts (a wiring fault). \todo{After fixing the encoder: free-swing
-identification of $a$ and friction (retrain if $a$ differs from 129 by more than about 10\,\%),
-then 20 physical trials each for the firmware controller, SAC + vel.\ pen.\ and SAC + DR + vel.\
-pen.; report success and TTB here.}
+conventions (a small arm move with the stick hanging, measured relative to the stick's resting
+angle). Two practical issues came up. The USB--serial bridge returns about 1\,MB of spurious data
+for 2.5\,s after the port is opened, which swallowed the first command; the laptop now repeats a
+status request until the board answers. And the pendulum encoder once stopped reporting counts: a
+diagnostic sketch showed the encoder and its wiring working, and after we reflashed the RL
+firmware it read correctly for the rest of the study, so the cause was an intermittent contact or
+a firmware hang rather than the wiring fault we first suspected.
+
+\paragraph{System identification.} With the driver disabled, we released the stick from about
+\hwSysRelease$^\circ$ and fitted the pendulum equation (gravity term $a$, viscous friction $b_p/J_p$
+and Coulomb friction $c_p/J_p$) to the recorded angle (Figure~\ref{fig:hwsysid}). The fit gives
+$a=\hwSysA\,\mathrm{s}^{-2}$ (small-swing period \hwSysPeriod\,s), \hwSysAErr\,\% from the
+geometric estimate of \hwSysANominal\,s$^{-2}$, viscous friction \hwSysVisc\,s$^{-1}$ instead of the
+guessed \hwSysViscNominal\,s$^{-1}$ and Coulomb friction \hwSysCoul\,s$^{-2}$ instead of
+\hwSysCoulNominal\,s$^{-2}$, with \hwSysRms$^\circ$ RMS residual. The error in $a$ is inside the
+10\,\% we had set as the threshold for retraining, and through the emulator on the measured model
+every SAC + DR seed and the firmware controller still succeed in all nominal trials
+(Table~\ref{tab:hwseeds}). We therefore kept the policies trained on the build model unchanged and
+only flashed the measured $a$ into the firmware's observer, which supplies the policies' state.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/hw_sysid.png}
+\caption{Free swing of the real pendulum (driver off) and the fitted model ($a=\hwSysA\,\mathrm{s}^{-2}$,
+viscous and Coulomb friction; \hwSysRms$^\circ$ RMS residual).}
+\label{fig:hwsysid}
+\end{figure}
+
+\paragraph{Physical trials.} Each controller ran 20 trials of 10\,s on the real pendulum: the firmware
+controller, run from the laptop at 50\,Hz with the measured model, and each SAC variant with four
+trials for each of its five seeds. Every trial counts, including the three-trial pilot runs
+that preceded the main batches; no trial was repeated or discarded, and
+Appendix~\ref{app:trials} lists all of them. Before each trial the laptop centred the arm, waited
+until the stick had hung still (within $3^\circ$) for 1\,s, and re-zeroed the encoder;
+\hwRealNotSettled{} trials started after the 30\,s timeout instead, with the stillness condition
+not met (7 of them succeeded). During the last batch the stick was sometimes damped by hand between
+trials to shorten the wait.
+
+Table~\ref{tab:hwreal} and Figure~\ref{fig:hwtraj} show the result. The firmware controller
+succeeded in all \hwRealFwSucc{} trials and balanced after \hwRealFwTTB\,s. SAC + DR + vel.\ pen.\
+succeeded in \hwRealDrSucc{}: four seeds succeeded in at least three of their four trials and
+seed~3 in one. SAC + vel.\ pen.\ without DR succeeded in \hwRealVpSucc{}, and only seed~4 was
+reliable. The ranking of the emulated evaluation thus carries over to the real pendulum: DR doubles
+the success rate of the learned controller, and the classical controller is the most reliable one
+at the real pendulum's (nominal) parameters. The learned policies swing the stick up about as fast
+as the classical controller, but in the failed trials they do not catch it and swing it over the
+top again and again (Figure~\ref{fig:hwtraj}). The DR policies keep the arm inside its travel (at
+most \hwRealDrTheta$^\circ$, against \hwRealFwTheta$^\circ$ for the classical controller), whereas
+three trials of no-DR seed~1 drove the arm into the $\pm180^\circ$ stop, which ended them. The
+link kept its timing in all \hwRealTrials{} trials: the ESP32 received a command every
+\hwRealDtMean{} $\pm$ \hwRealDtStd\,ms, the time from state to command stayed below
+\hwRealLatMax\,ms, and only \hwRealOverruns{} of about 29{,}000 control steps missed their deadline.
+
+The emulator is optimistic. Even on the measured model it predicts 100\,\% success for every DR
+seed and 67\,\% on average for the no-DR seeds, against 80\,\% and 40\,\% on the real pendulum, and it misses
+which seeds fail: DR seed~3 and no-DR seed~0 succeed in every emulated trial but in one and none of
+their four physical trials (Table~\ref{tab:hwseeds}). The emulator on the build model, with its
+guessed friction, picks out exactly these two seeds (40\,\% and 0\,\%), although it is the less
+accurate model of the free swing; with four trials per seed we cannot tell whether this is more
+than chance. Since the emulator includes parameter error, encoder quantization, the observer and
+delay, the remaining gap must come from effects it leaves out, for example the stepper's behaviour
+under load or the coupling of arm motion into the pendulum's friction, which the free-swing test
+with the arm at rest cannot measure.
+
+\begin{table}[t]
+\centering
+\caption{Physical trials on the real pendulum: 20 trials of 10\,s per controller (SAC: four per
+seed, five seeds), policies unchanged from training on the build model. Per seed: mean $\pm$ std
+over seeds of the per-seed success rate. TTB over successful trials; ``Upright'' is the time with
+$|\alpha|<10^\circ$ per trial; max $|\theta|$ over all trials. ``Emulated'': success in the
+emulator on the measured model (20 trials per seed, nominal).}
+\label{tab:hwreal}
+\resizebox{\linewidth}{!}{\input{tables/hw_real}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Per seed: physical successes (four trials per seed, 20 for the firmware controller) and
+success rate in the emulator on the measured and on the build model (20 trials each, nominal).}
+\label{tab:hwseeds}
+\resizebox{0.9\linewidth}{!}{\input{tables/hw_real_seeds}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/hw_trajectories.png}
+\caption{All \hwRealTrials{} physical trials: pendulum angle $|\alpha|$ (left; grey band: success
+region $|\alpha|<10^\circ$) and arm angle $\theta$ (right). Failed trials are dotted.}
+\label{fig:hwtraj}
+\end{figure}
 
 % =====================================================================
 \section{Discussion and Limitations}
@@ -519,9 +605,13 @@ exactly what our simulation results leave open.
 \paragraph{Reward design.} The proposal's reward admits a spinning local optimum. The small
 upright-velocity penalty removes it in every seed we trained (5 without DR, 5 with DR, and 10
 more with DR at two other weights), and weights between 0.005 and 0.02 all work.
-\paragraph{Limitations.} (i)~All results are in simulation. The main study uses parameters fixed
-before the build, and the build model of Section~\ref{sec:hw} is estimated from geometry with
-guessed friction; the perturbation ranges are guesses at model error, not measured. (ii)~Mass perturbations are nearly
+\paragraph{Limitations.} (i)~Only the build's controllers were tested physically, and only at the
+real pendulum's own parameters; all robustness results, and everything about PILCO, are from
+simulation. The main study uses parameters fixed before the build, the build model of
+Section~\ref{sec:hw} was estimated from geometry with guessed friction, and the perturbation
+ranges are guesses at model error, not measured. With 20 physical trials per controller and four
+per seed, the physical success rates are coarse (an exact 95\,\% interval for 16/20 spans about
+56--94\,\%). (ii)~Mass perturbations are nearly
 inert under the acceleration-commanded arm model, so the ``mass'' column does not test what a
 torque-controlled system would. (iii)~Success rates use 20 nearly deterministic episodes per
 checkpoint, so per-seed success is close to binary and the across-seed std is large; five seeds
@@ -544,7 +634,10 @@ emulation of the real encoder, observer, firmware and link, the interface alone 
 five SAC seeds that are perfect in the training simulator, which makes sensing and interface as
 important a sim-to-real gap as parameter error; with DR, four of five seeds survive, and the
 learned controller tolerates extra delay and a longer pendulum better than the classical one.
-Physical trials will tell whether these simulated results transfer.
+On the real pendulum, with the policies unchanged, DR doubles the learned controller's success
+rate (\hwRealDrSucc{} vs.\ \hwRealVpSucc{} trials), and the classical controller succeeds in all
+\hwRealFwSucc{}. The emulator ranks the controllers correctly but overestimates the learned ones,
+so it is a useful filter before hardware, not a substitute for it.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
@@ -556,7 +649,8 @@ runs (Section~\ref{sec:hw}). Success: $|\alpha|<10^\circ$ held for 3\,s within t
 with the arm inside $\pm180^\circ$. ``Upright'' is the total time with $|\alpha|<10^\circ$,
 ``Hold'' the longest such stretch, ``Final $|\alpha|$'' the mean over the last 2\,s, and
 ``Settled'' whether the pendulum came to rest before the trial (otherwise it started after a
-30\,s timeout). The raw state and command logs of every trial are in the repository
+30\,s timeout). A trial in which the arm reaches $\pm180^\circ$ ends there and counts as a
+failure. The raw state and command logs of every trial are in the repository
 (\texttt{results/hardware/}).
 {\small
 \setlength{\tabcolsep}{4pt}

@@ -1,0 +1,2 @@
+trial,seed,success,time_to_balance,return,length,arm_violation,max_abs_theta,settled,settle_s,jitter_mean_ms,jitter_max_ms,mcu_dt_mean_ms,mcu_dt_std_ms,policy_latency_max_ms,overruns,flags_seen
+0,0,0,nan,320.4693528671801,500,0,2.171625852584839,0,30.002992371999426,0.0013056379393674433,0.002704999133129604,20.003383999999997,0.08345756133508814,1.2635129987756955,0,0

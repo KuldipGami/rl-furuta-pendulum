@@ -69,7 +69,8 @@ uv run python -m dashboard.server        # then open http://127.0.0.1:8765
 | SAC on the hardware model | `train_sac.py --params configs/hardware.json --vel-penalty 0.01 --tag hw_vp01` (300k); add `--dr --dr-friction 0.7 --total-steps 1000000 --tag hw_dr_vp01` |
 | Hardware-model eval (emulated ESP32 link) | `uv run python scripts/hw_model_eval.py` (writes `paper/tables/hw_model.tex`, `hw_numbers.tex`) |
 | Same conditions, plain simulator (policy vs. link failures) | `uv run python scripts/hw_plain_eval.py` → `results/hw_model/plain.csv` |
-| Hardware bring-up and trials | see `Hardware/RL_BRINGUP.md` (`sysid.py`, `hw_trials.py`) |
+| Hardware bring-up and trials | see `Hardware/RL_BRINGUP.md` (`sysid.py`, `hw_trials.py`, `hw_batch.py`) |
+| Physical results into the paper | `uv run python scripts/hw_report.py --emulate` (tables `hw_real*.tex`, figures `hw_sysid.png`, `hw_trajectories.png`) |
 | Overleaf zip | `uv run python scripts/package_paper.py` → `paper/overleaf.zip` (copies figures, checks refs/macros/files) |
 | Paper PDF | `cd paper && tectonic -X compile main.tex` → `paper/main.pdf` (or upload `paper/overleaf.zip` to Overleaf) |
 
@@ -95,7 +96,8 @@ per run and run seeds in parallel.
 
 Default physical parameters in `furuta/sim/params.py` (the main study) were fixed before the
 pendulum was built. `configs/hardware.json` models the real build (a = m g l / J ≈ 129 s⁻²,
-estimated from geometry, friction guessed) until `scripts/sysid.py` measures it. In this model the pendulum mass cancels out of
+estimated from geometry, friction guessed); `configs/hardware_measured.json` is the free-swing
+fit from `scripts/sysid.py` (a = 118.7 s⁻²). In this model the pendulum mass cancels out of
 the dynamics (it only rescales friction), so pendulum length and delay are the
 perturbations that matter.
 
